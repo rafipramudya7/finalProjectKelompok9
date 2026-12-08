@@ -1,7 +1,7 @@
 # SakuSangu — Pencatat Keuangan Sangu Bulanan, Alokasi Anggaran, Celengan & Investasi Saham IDX
 
 > **Proyek Akhir Pemrograman Web (ET234305)** · Semester 3 · Departemen Teknologi Informasi ITS  
-> **Repositori Proyek (`sakusangu`):** `https://github.com/<username-atau-org>/sakusangu` *(berisi folder `frontend/` dan `backend/`)*  
+> **Repositori Proyek (`finalProjectKelompok9`):** `https://github.com/rafipramudya7/finalProjectKelompok9` *(berisi folder `frontend/` dan `backend/`)*  
 >
 > Dokumentasi kontrak API, spesifikasi database lengkap, aturan middleware, dan panduan kerja paralel tersedia di **[API_AND_ARCHITECTURE.md](./API_AND_ARCHITECTURE.md)**.
 
@@ -23,10 +23,78 @@ Sebuah aplikasi web terintegrasi (**1 Repositori dengan folder `frontend/` React
 
 ---
 
-## 2. Alur Proses Bisnis & Fitur Lengkap
+## 2. Gambaran Fitur & Alur Proses Bisnis Lengkap
 
-### A. Siklus Status Periode Bulanan (5 Status + 2 Percabangan)
-Proses bisnis utama berada pada entitas **`PeriodeBulanan`**, yang memiliki **5 status** dan **2 percabangan keputusan**:
+Supaya seluruh anggota tim langsung kebayang konsep aplikasinya sebelum pembagian tugas, berikut gambaran nyata cara kerja **SakuSangu** dari awal bulan sampai uang sisa bisa berputar di investasi saham.
+
+---
+
+### 2.1 Ilustrasi Alur Pemakaian Sehari-hari (Contoh Nyata)
+Bayangkan seorang mahasiswa menerima sangu **Rp2.500.000/bulan**:
+1. **Awal Bulan:** Buat periode bulan baru. Karena bulan sebelumnya sudah pernah mengatur pembagian budget (*Makan Rp1.000.000*, *Transport Rp300.000*, *Kos Rp700.000*, *Kuliah Rp250.000*, *Hiburan Rp250.000*), rencana alokasi bulan baru **otomatis menyalin pembagian bulan lalu** tanpa perlu input ulang.
+2. **Tengah Bulan:** Ternyata biaya transport naik karena banyak kegiatan, sedangkan hiburan mau dikurangi. Pengguna tinggal **mengedit alokasi di tengah bulan** tanpa merusak catatan transaksi yang sudah masuk.
+3. **Ada Pemasukan Tak Terduga:** Dapat tambahan uang freelance/hadiah **Rp300.000** → dicatat lewat fitur **Pemasukan Tambahan Manual**, sehingga total dana bulan itu bertambah menjadi **Rp2.800.000**.
+4. **Pengeluaran & Alarm Over-Budget:** Saat jajan berlebihan hingga pengeluaran *Makan* menembus batas Rp1.000.000, sistem langsung menyalakan **Alarm Notifikasi Over-Budget**.
+5. **Akhir Bulan → Masuk Celengan:** Saat menekan **Tutup Bulan**, ternyata masih ada sisa uang **Rp450.000**. Sisa uang tersebut **otomatis masuk ke Saldo Celengan** dalam satu transaksi database.
+6. **Celengan → Investasi Saham IDX:** Dari Celengan, pengguna menyisihkan uang ke **Saldo Investasi**, lalu membeli saham Indonesia sungguhan (misal `BBCA.JK`, `BBRI.JK`, `TLKM.JK`) menggunakan data harga pasar dari API gratis **`yahoo-finance2`**.
+7. **Buka Dashboard → Alarm "Merah Menyala":** Besoknya saat pertama kali membuka aplikasi, Dashboard langsung menampilkan **diagram statistik pergerakan harga saham 1 bulan terakhir** dan **Banner Merah Menyala** di paling atas apabila ada saham di portofolio yang hari itu sedang turun (merah)!
+8. **Jual Saham → Kembali ke Celengan:** Ketika saham naik (atau ingin dicairkan), pengguna menjual saham dan **hasil jualnya otomatis kembali masuk ke Saldo Celengan** (atau ke Saldo Investasi jika ingin diputar ke saham lain).
+
+---
+
+### 2.2 Penjelasan Fitur Lengkap per Modul
+
+#### Modul 1 — Sangu Bulanan & Rencana Alokasi Pintar
+- **Input Sangu Bulanan:** Setiap bulan dikelola sebagai satu `PeriodeBulanan` dengan nominal sangu masing-masing.
+- **Auto-Copy Rencana Bulan Sebelumnya:** Saat membuat bulan baru, jika pengguna belum mengubah daftar alokasi, backend otomatis menyalin pos anggaran (`AlokasiKategori`) dari bulan sebelumnya.
+- **Fleksibel Edit Alokasi di Tengah Bulan:** Selama bulan masih berstatus `AKTIF`, pengguna bisa menggeser batas alokasi antar kategori kapan saja. Backend menjaga agar total alokasi tidak melebihi dana tersedia (`sanguBulanan + totalPemasukanTambahan`).
+
+#### Modul 2 — Pencatatan Pengeluaran, Pemasukan Tak Terduga & Alarm Over-Budget
+- **Pengeluaran Terikat Kategori:** Setiap pengeluaran memilih salah satu kategori alokasi bulan aktif dan dapat diberi banyak label **`Tag`** (relasi *many-to-many*, misal `#wajib`, `#nongkrong`, `#tugas-kuliah`).
+- **Alarm Over-Budget Otomatis:** Jika pengeluaran membuat `terpakai > batasAlokasi` pada kategori tersebut, transaksi ditandai `isOverBudget = true` dan backend otomatis membuat record **`Notifikasi`** peringatan.
+- **Pemasukan Tambahan Manual:** Fitur khusus di luar sangu rutin untuk mencatat rezeki/pemasukan tak terduga agar sisa dana akhir bulan akurat.
+- **Eksplorasi Data Lengkap:** Daftar transaksi mendukung **pencarian (search)**, **filter** (periode, tipe, kategori, tag, status over-budget, rentang tanggal), **pengurutan (sort)**, dan **pagination**.
+
+#### Modul 3 — Sistem Celengan & Investasi Saham Indonesia (IDX)
+Inilah fitur unggulan yang menghubungkan tabungan akhir bulan langsung ke simulasi/portofolio pasar modal Indonesia:
+
+```mermaid
+flowchart LR
+    S["Sisa Uang Akhir Bulan\n(Status: SELESAI_SURPLUS)"] -->|"Otomatis Masuk"| C["Saldo Celengan\n(Tabungan Akumulatif)"]
+    C -->|"Transfer ke Investasi"| I["Saldo Investasi\n(Siap Beli Saham)"]
+    I -->|"Tarik Kembali"| C
+    I -->|"Beli Saham IDX\n(1 Lot = 100 Lembar)"| P["Portofolio Saham\n(BBCA.JK, BBRI.JK, TLKM.JK, dll.)"]
+    P -->|"Jual Saham\n(Hasil Jual Kembali ke Celengan)"| C
+    P -->|"Atau Putar Ulang ke"| I
+```
+
+- **Sumber Dana dari Celengan:** Pengguna mengatur sendiri berapa nominal dari `saldoCelengan` yang ingin dipindahkan ke `saldoInvestasi` melalui `POST /api/dompet/transfer` (validasi saldo cukup).
+- **Data Saham Indonesia Gratis (`yahoo-finance2`):**
+  - Backend Express menggunakan library npm gratis **`yahoo-finance2`** (100% gratis, tanpa perlu API key atau kartu kredit) dengan suffix bursa Indonesia **`.JK`** (contoh: `BBCA.JK`, `BBRI.JK`, `BMRI.JK`, `TLKM.JK`, `ASII.JK`, `GOTO.JK`, `ANTM.JK`, `ICBP.JK`, dll.).
+  - Database di-*seed* dengan **15 saham populer IDX (LQ45)** siap pilih, ditambah fitur tambah emiten `.JK` baru dan sinkronisasi harga real-time/terbaru.
+  - **Anti Gagal Saat Demo (`Caching + Simulasi`):** Harga terakhir disimpan di PostgreSQL dengan cache minimal 2 menit agar tidak kena *rate limit* dan tetap jalan walau internet lambat. Tersedia juga endpoint simulasi harga (`POST /api/saham/:kode/simulasi`) supaya tim bisa mendemokan kondisi saham naik/turun **merah menyala** di depan dosen meskipun demo dilakukan di malam hari atau akhir pekan saat bursa BEI tutup!
+- **Mekanisme Beli Saham (`POST /api/investasi/beli`):**
+  - Pengguna memilih emiten IDX dan memasukkan jumlah **lot** (`1 lot = 100 lembar saham`).
+  - Sistem menghitung `totalNominal = jumlahLot × 100 × hargaTerakhir`.
+  - Dalam satu **`prisma.$transaction`**, `saldoInvestasi` berkurang, `PortofolioSaham` bertambah (dengan perhitungan ulang `hargaRataRata` beli tertimbang), riwayat tersimpan di `TransaksiSaham`, dan tercatat di `LogAktivitas`.
+- **Mekanisme Jual Saham Kembali ke Celengan (`POST /api/investasi/jual`):**
+  - Pengguna memilih saham yang dimiliki dan jumlah lot yang ingin dijual (divalidasi `jumlahLot <= lotDimiliki`).
+  - Pengguna bisa memilih tujuan dana hasil penjualan: **langsung kembali ke `Saldo Celengan`** (default) atau masuk ke `Saldo Investasi`.
+  - Seluruh pengurangan lot, penambahan `saldoCelengan`, pencatatan `TransaksiSaham`, dan `LogAktivitas` berjalan atomik dalam `$transaction`.
+
+#### Modul 4 — Dashboard Monitoring Auto-Update & Alarm "Merah Menyala"
+- **Banner Merah Menyala (Prioritas Utama Saat Dashboard Dibuka):**
+  - Begitu pengguna membuka halaman Dashboard (`/`), sistem langsung mengecek apakah ada saham di portofolio/watchlist yang sedang mengalami penurunan hari ini (`persenPerubahan < 0`).
+  - Jika ada yang merah, di bagian **paling atas halaman** langsung menyala **Banner Peringatan Merah Menyala** (*high-contrast glowing & pulsing red alert*) yang menampilkan daftar kode saham yang turun, harga terkini, dan persentase penurunannya sehingga langsung mencuri perhatian.
+- **Diagram Statistik Pergerakan Saham Bulan Ini:**
+  - Menggunakan grafik garis/area (**Recharts**) untuk memvisualisasikan tren pergerakan harga saham selama **1 bulan terakhir** (harian dari `yahoo-finance2`), lengkap dengan warna indikator hijau (naik) dan merah (turun).
+- **Monitoring Anggaran & Auto-Refresh:**
+  - Dashboard melakukan **auto-polling setiap 10 detik** untuk memperbarui ringkasan saldo (sisa dana bulan aktif, Celengan, Investasi, nilai portofolio), progress bar tiap pos alokasi, alarm over-budget, dan rekap jumlah periode per status yang dihitung langsung dari seluruh data database.
+
+---
+
+### 2.3 Siklus Status Periode Bulanan (5 Status + 2 Percabangan)
+Proses bisnis inti yang memenuhi aturan perpindahan status berada pada entitas **`PeriodeBulanan`**, yang memiliki **5 status** dan **2 percabangan keputusan**:
 
 ```mermaid
 flowchart TD
@@ -46,36 +114,6 @@ flowchart TD
 | **`SELESAI_SURPLUS`** | Bulan ditutup dengan sisa uang `> 0`; sisa sudah masuk ke saldo Celengan. | Lihat detail rincian, grafik, dan riwayat audit log (Read-Only). | Tutup Bulan ulang (dicegah agar saldo Celengan tidak bertambah 2x), tambah transaksi, edit alokasi. |
 | **`SELESAI_DEFISIT`** | Bulan ditutup dengan sisa uang `≤ 0`; tidak ada dana yang masuk ke Celengan. | Lihat detail rincian dan audit log (Read-Only). | Tutup Bulan ulang, tambah transaksi, edit alokasi. |
 | **`DIBATALKAN`** | Rencana periode dibatalkan sebelum dijalankan. | Lihat detail & audit log (Read-Only). | Aktifkan kembali, tambah transaksi, edit alokasi. |
-
----
-
-### B. Alur End-to-End Fitur Utama Aplikasi
-
-1. **Sangu Rutin Bulanan:**
-   Setiap bulan dibuat satu `PeriodeBulanan` dengan nominal `sanguBulanan`.
-2. **Rencana Pembagian Alokasi (Auto-Copy Bulan Sebelumnya):**
-   Saat membuat periode bulan baru, jika pengguna tidak mengubah atau mengirim daftar alokasi khusus, backend otomatis **menyalin seluruh pos `AlokasiKategori` (kategori + `batasAlokasi`) dari periode bulan sebelumnya**. Pengguna tetap dapat mengeditnya kapan saja.
-3. **Edit Alokasi Pembagian Pengeluaran di Tengah Bulan:**
-   Selama periode berstatus **`AKTIF`**, pengguna dapat menyesuaikan/menggeser batas alokasi tiap kategori di tengah bulan. Backend memvalidasi agar total `batasAlokasi` seluruh kategori tidak melebihi total dana tersedia (`sanguBulanan + totalPemasukanTambahan`), sekaligus menjaga nilai `terpakai` yang sudah tercatat.
-4. **Pencatatan Pengeluaran + Alarm Over-Budget:**
-   Setiap mencatat pengeluaran, pengguna memilih kategori dari daftar alokasi bulan aktif dan dapat menempelkan beberapa `Tag` (relasi *many-to-many*). Jika setelah pengeluaran dicatat total `terpakai > batasAlokasi`, transaksi tetap tercatat dengan tanda `isOverBudget = true` dan backend otomatis membuat record **`Notifikasi`** alarm over-budget di dalam transaksi database yang sama.
-5. **Tambahan Pemasukan Manual (Tak Terduga):**
-   Pengguna dapat mencatat pemasukan di luar sangu rutin (misalnya bonus, freelance, hadiah, atau kiriman tambahan) bertipe `PEMASUKAN_TAMBAHAN`, yang langsung memperbesar total dana tersedia bulan aktif.
-6. **Sisa Uang Akhir Bulan Masuk ke Celengan:**
-   Saat tombol **Tutup Bulan** ditekan, backend menghitung:
-   $$\text{Sisa Dana} = (\text{Sangu Bulanan} + \text{Total Pemasukan Tambahan}) - \text{Total Pengeluaran}$$
-   Jika `Sisa Dana > 0`, dalam **satu transaksi basis data atomik (`$transaction`)**, status periode berubah menjadi `SELESAI_SURPLUS`, `saldoCelengan` pada `DompetTabungan` bertambah sebesar sisa dana, dan `LogAktivitas` mencatat mutasi tersebut.
-7. **Transfer Saldo Celengan ↔ Saldo Investasi:**
-   Dari halaman Celengan & Investasi, pengguna dapat mengatur berapa nominal dari `saldoCelengan` yang ingin dipindahkan ke `saldoInvestasi` (atau ditarik kembali ke `saldoCelengan`), dengan validasi batas saldo tersimpan.
-8. **Investasi Saham Indonesia (IDX `.JK`) & Jual Kembali ke Celengan:**
-   - Menggunakan library gratis **`yahoo-finance2`** di backend Express (tanpa API key) dengan akhiran ticker **`.JK`** (contoh: `BBCA.JK`, `BBRI.JK`, `TLKM.JK`, `GOTO.JK`, `ASII.JK`).
-   - Database di-*seed* dengan daftar saham populer IDX (LQ45) serta mendukung pencarian/penambahan emiten `.JK` dan sinkronisasi harga + data historis 1 bulan terakhir (dilengkapi caching & mode simulasi harga untuk demo saat bursa tutup).
-   - **Beli Saham:** Mengurangi `saldoInvestasi`, menambah/memperbarui kepemilikan lot di `PortofolioSaham` (1 lot = 100 lembar), mencatat `TransaksiSaham`, dan menulis `LogAktivitas`.
-   - **Jual Saham:** Mengurangi lot di `PortofolioSaham` dan mengembalikan hasil penjualan langsung ke **`saldoCelengan`** (atau memilih masuk ke `saldoInvestasi`).
-9. **Dashboard Monitoring Auto-Update & Alarm Merah Menyala:**
-   - Dashboard melakukan *auto-refresh* otomatis (polling tiap 10 detik) untuk menampilkan kondisi terbaru tanpa reload halaman.
-   - **Alarm Merah Menyala:** Begitu pengguna pertama kali membuka Dashboard, jika terdapat saham di portofolio (atau watchlist) yang hari ini mengalami penurunan (`persenPerubahan < 0`), bagian paling atas dashboard langsung menampilkan **Banner Peringatan Merah Menyala** (*high-contrast pulsing red alert*) berisi daftar emiten yang sedang turun beserta persentase penurunannya.
-   - **Diagram Statistik Pergerakan Bulan Ini:** Grafik garis/area (Recharts) menampilkan tren pergerakan harga saham 1 bulan terakhir sehingga terlihat jelas saham mana yang sedang naik atau turun.
 
 ---
 
@@ -256,8 +294,8 @@ Proyek dikelola dalam **1 repositori utama** dengan dua folder terpisah (**`back
 
 ### 0. Clone Repositori
 ```bash
-git clone https://github.com/<username-atau-org>/sakusangu.git
-cd sakusangu
+git clone https://github.com/rafipramudya7/finalProjectKelompok9.git
+cd finalProjectKelompok9
 ```
 
 ### 1. Jalankan Backend (`backend/`) — Terminal 1
