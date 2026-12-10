@@ -292,12 +292,12 @@ Setiap akhir sprint, anggota **wajib mengumpulkan bukti hasil uji** sebelum memb
 
 ```mermaid
 flowchart LR
-    A["1. Buka Issue<br/>(GitHub Issues)"] --> B["2. Pull dev Terbaru<br/>& Pindah/Buat Branch"]
+    A["1. Buka Issue<br/>(GitHub Issues)"] --> B["2. Pull main Terbaru<br/>& Pindah/Buat Branch"]
     B --> C["3. Kerjakan Kode<br/>& Uji Lokal"]
     C --> D["4. Simpan Bukti<br/>(Postman / Screenshot)"]
     D --> E["5. Commit & Push<br/>ke Branch Sendiri"]
-    E --> F["6. Open PR<br/>feat/... → dev"]
-    F --> G["7. Review & Merge ke dev<br/>(Lead Merge dev → main)"]
+    E --> F["6. Ajukan PR<br/>feat/... → main"]
+    F --> G["7. Konfirmasi & Merge<br/>ke main (Khusus Lead)"]
 ```
 
 Ikuti langkah berikut setiap kali mulai mengerjakan tugas/issue:
@@ -305,22 +305,22 @@ Ikuti langkah berikut setiap kali mulai mengerjakan tugas/issue:
 1. **Buka Issue yang Di-assign:**
    - Masuk ke tab **Issues** di GitHub (`https://github.com/rafipramudya7/finalProjectKelompok9/issues`).
    - Buka issue yang ditugaskan kepadamu, lalu baca **daftar file yang harus dibuat/diubah**, **kontrak endpoint/UI**, **acuan dokumen `.md`**, dan **checklist** penyelesaiannya.
-2. **Sinkronkan `dev` Terbaru & Buat/Pindah ke Branch Masing-Masing:**
-   - **Dilarang keras** coding langsung di branch `main` atau `dev`.
-   - Selalu tarik update terbaru dari `dev` sebelum bekerja agar tidak tertinggal pondasi/perubahan teman lain:
+2. **Sinkronkan `main` Terbaru & Buat/Pindah ke Branch Masing-Masing:**
+   - **Dilarang keras** push langsung ke branch `main`. Setiap anggota bekerja dan push di branch masing-masing.
+   - Selalu tarik update terbaru dari `main` sebelum bekerja agar mendapat pondasi & perubahan terbaru yang sudah disetujui Lead:
      ```bash
      git fetch origin
-     git checkout dev
-     git pull origin dev
+     git checkout main
+     git pull origin main
      ```
-   - Buat branch baru per issue dengan format `feat/a<nomor>-issue-<no>-<singkat>` (atau gunakan/lanjutkan branch fitur masing-masing dan merge `dev` ke dalamnya):
+   - Buat branch baru per issue dengan format `feat/a<nomor>-issue-<no>-<singkat>` (atau gunakan/lanjutkan branch fitur masing-masing dan merge `main` ke dalamnya):
      ```bash
      # Opsi A — Buat branch baru khusus untuk issue yang dikerjakan (disarankan):
      git checkout -b feat/a2-issue-4-transaksi
 
      # Opsi B — Melanjutkan branch fitur masing-masing yang sudah ada:
      git checkout feat/a2-transaksi-overbudget
-     git merge dev
+     git merge main
      ```
 3. **Kerjakan Kode & Uji Lokal:**
    - Edit **hanya file yang menjadi tanggung jawabmu** (lihat tabel Pembagian Tugas di atas) untuk menghindari merge conflict.
@@ -330,21 +330,20 @@ Ikuti langkah berikut setiap kali mulai mengerjakan tugas/issue:
    - **Tugas Frontend:** Simpan screenshot tampilan UI berjalan ke `dokumentasi/sprint-X/`.
 5. **Commit & Push ke Branch Masing-Masing:**
    - Pastikan file `.env` tidak ikut ter-stage (`git status`).
-   - Commit dengan pesan yang jelas lalu push ke **branch milikmu sendiri** (jangan push ke `main` atau `dev`):
+   - Commit dengan pesan yang jelas lalu push ke **branch milikmu sendiri** (semua anggota bebas push ke branch masing-masing):
      ```bash
      git status
      git add .
      git commit -m "feat(transaksi): implementasi CRUD transaksi & alarm over-budget"
      git push -u origin feat/a2-issue-4-transaksi
      ```
-6. **Buat Pull Request (PR) ke Branch `dev`:**
+6. **Ajukan Pull Request (PR) ke Branch `main`:**
    - Buka repositori di GitHub → tab **Pull Requests** → klik **New pull request**.
-   - Atur **base: `dev`** ← **compare: `<branch-fitur-kamu>`** (**JANGAN** pilih base `main`).
+   - Atur **base: `main`** ← **compare: `<branch-fitur-kamu>`**.
    - Tulis ringkasan perubahan, pastikan bukti di `dokumentasi/` sudah ikut ter-push, dan tulis **`Closes #<nomor-issue>`** di deskripsi PR agar issue otomatis tertutup saat PR di-merge.
-   - Minta review dari Lead (`rafipramudya7`) untuk merge ke `dev`.
-7. **Aturan Proteksi Branch `main` (Khusus Lead):**
-   - Branch **`main` diproteksi oleh GitHub Repository Ruleset**: **hanya Lead (`rafipramudya7` / Repository Admin)** yang diizinkan melakukan merge (`dev → main`) atau push ke `main`.
-   - Anggota lain hanya bekerja di branch fitur masing-masing dan melakukan PR ke **`dev`**.
+7. **Konfirmasi & Merge ke `main` (Khusus Lead):**
+   - Branch **`main` diproteksi oleh GitHub Repository Ruleset**: anggota **bisa mendorong ke branch masing-masing dan mengajukan PR ke `main`**, tetapi **tidak bisa push langsung maupun merge sendiri ke `main`**.
+   - Hanya **Lead (`rafipramudya7` / Repository Admin)** yang melakukan review/konfirmasi akhir dan menekan **Merge** ke `main`.
 
 ---
 
@@ -354,11 +353,12 @@ Ikuti langkah berikut setiap kali mulai mengerjakan tugas/issue:
 - Node.js v20+ & npm
 - Akun/Database **Neon PostgreSQL** (link `DATABASE_URL` dibagikan oleh Lead di grup tim)
 
-### 0. Clone Repositori & Ambil Branch Integrasi
+### 0. Clone Repositori & Ambil Branch Utama Terbaru
 ```bash
 git clone https://github.com/rafipramudya7/finalProjectKelompok9.git
 cd finalProjectKelompok9
-git checkout dev
+git checkout main
+git pull origin main
 ```
 
 ### 1. Jalankan Backend (`backend/`) — Terminal 1
