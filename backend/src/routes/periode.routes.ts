@@ -107,9 +107,14 @@ router.get(
     if (status) where.status = status;
     if (tahun) where.tahun = tahun;
     if (search) {
+      const lowerSearch = search.toLowerCase();
+      const matchedMonths = NAMA_BULAN.map((nama, idx) => ({ nama: nama.toLowerCase(), idx }))
+        .filter((m) => m.idx > 0 && m.nama.includes(lowerSearch))
+        .map((m) => m.idx);
       const numericSearch = Number(search);
       where.OR = [
         { catatan: { contains: search, mode: 'insensitive' } },
+        ...(matchedMonths.length > 0 ? [{ bulan: { in: matchedMonths } }] : []),
         ...(Number.isInteger(numericSearch) ? [{ tahun: numericSearch }, { bulan: numericSearch }] : []),
       ];
     }
