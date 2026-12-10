@@ -1,14 +1,24 @@
 {
   "info": {
-    "name": "SakuSangu - A1 Master Kategori, Tag & Periode",
+    "name": "SakuSangu - A1 Master Kategori, Tag & Periode (Issue #3)",
     "_postman_id": "a1-periode-master-sakusangu-2026",
-    "description": "Koleksi Postman Sprint 2 Anggota 1 (Lead) untuk menguji CRUD Kategori, Tag, Periode Bulanan (Auto-Copy), Edit Alokasi Tengah Bulan, State Machine 5 Status, Tutup Bulan ke Celengan ($transaction), serta Negative Cases (400/409).",
+    "description": "Koleksi Postman lengkap Sprint 2 Anggota 1 (Lead) untuk menguji CRUD Kategori, CRUD Tag, Periode Bulanan (Auto-Copy Alokasi), Edit Alokasi Tengah Bulan, State Machine 5 Status, Tutup Bulan ke Celengan ($transaction), serta Negative Cases (400/409). Jalankan melalui Collection Runner atau per request.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:4000/api",
+      "type": "string"
+    },
+    {
+      "key": "tempKategoriId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tempTagId",
+      "value": "",
       "type": "string"
     },
     {
@@ -19,72 +29,285 @@
   ],
   "item": [
     {
-      "name": "Master Kategori",
+      "name": "1. Master Kategori",
       "item": [
         {
-          "name": "GET List Kategori",
+          "name": "1.1 GET List Kategori (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Success true & minimal 6 kategori', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.length).to.be.at.least(6);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/kategori"
           }
         },
         {
-          "name": "POST Tambah Kategori",
+          "name": "1.2 POST Tambah Kategori (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('tempKategoriId', json.data.id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Kesehatan\",\n  \"warna\": \"#10B981\"\n}"
+              "raw": "{\n  \"nama\": \"Kesehatan Postman\",\n  \"warna\": \"#10B981\"\n}"
             },
             "url": "{{baseUrl}}/kategori"
           }
         },
         {
-          "name": "DELETE Kategori Sedang Dipakai (Negative 409)",
+          "name": "1.3 POST Kategori Duplikat (Negative 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 DUPLICATE_ENTRY', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('DUPLICATE_ENTRY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Kesehatan Postman\",\n  \"warna\": \"#10B981\"\n}"
+            },
+            "url": "{{baseUrl}}/kategori"
+          }
+        },
+        {
+          "name": "1.4 PUT Ubah Kategori (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.nama).to.eql('Kesehatan & Medis');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Kesehatan & Medis\",\n  \"warna\": \"#059669\"\n}"
+            },
+            "url": "{{baseUrl}}/kategori/{{tempKategoriId}}"
+          }
+        },
+        {
+          "name": "1.5 DELETE Kategori Sedang Dipakai (Negative 409 KATEGORI_IN_USE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 KATEGORI_IN_USE', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('KATEGORI_IN_USE');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/kategori/1"
           }
+        },
+        {
+          "name": "1.6 DELETE Kategori Sementara (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/kategori/{{tempKategoriId}}"
+          }
         }
       ]
     },
     {
-      "name": "Master Tag",
+      "name": "2. Master Tag",
       "item": [
         {
-          "name": "GET List Tag",
+          "name": "2.1 GET List Tag (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.length).to.be.at.least(6);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/tag"
           }
         },
         {
-          "name": "POST Tambah Tag",
+          "name": "2.2 POST Tambah Tag (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('tempTagId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"darurat\"\n}"
+              "raw": "{\n  \"nama\": \"darurat-postman\"\n}"
             },
             "url": "{{baseUrl}}/tag"
+          }
+        },
+        {
+          "name": "2.3 POST Tag Duplikat (Negative 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 DUPLICATE_ENTRY', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('DUPLICATE_ENTRY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"darurat-postman\"\n}"
+            },
+            "url": "{{baseUrl}}/tag"
+          }
+        },
+        {
+          "name": "2.4 DELETE Tag Sementara (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tag/{{tempTagId}}"
           }
         }
       ]
     },
     {
-      "name": "Periode & Alokasi",
+      "name": "3. Periode Bulanan, Auto-Copy, Edit Alokasi & Tutup Bulan",
       "item": [
         {
-          "name": "GET Daftar Periode (Filter & Pagination)",
+          "name": "3.1 GET Daftar Periode + Search Nama Bulan & Pagination (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Ada meta pagination & menemukan Desember 2026', () => {",
+                  "  pm.expect(json.meta).to.be.an('object');",
+                  "  pm.expect(json.data.some((p) => p.bulan === 12 && p.tahun === 2026)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/periode?tahun=2026&sortBy=tahun&order=desc&page=1&limit=10"
+            "url": "{{baseUrl}}/periode?search=desember&tahun=2026&sortBy=tahun&order=desc&page=1&limit=10"
           }
         },
         {
-          "name": "POST Buat Periode Baru Auto-Copy Alokasi (Positive 201)",
+          "name": "3.2 POST Buat Periode Baru Auto-Copy Alokasi (Positive 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('periodeId', json.data.id);",
+                  "pm.test('Auto-copy 6 alokasi dari bulan sebelumnya', () => {",
+                  "  pm.expect(json.data.status).to.eql('DRAFT');",
+                  "  pm.expect(json.data.alokasi.length).to.be.at.least(6);",
+                  "  pm.expect(json.data.autoCopiedFrom).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -96,7 +319,21 @@
           }
         },
         {
-          "name": "POST Buat Periode Bulan Kembar (Negative 409 DUPLICATE_PERIOD)",
+          "name": "3.3 POST Buat Periode Bulan Kembar (Negative 409 DUPLICATE_PERIOD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 DUPLICATE_PERIOD', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('DUPLICATE_PERIOD');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -108,14 +345,69 @@
           }
         },
         {
-          "name": "GET Detail Periode + Alokasi + Audit Log",
+          "name": "3.4 GET Detail Periode + Alokasi + Audit Log (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Memiliki alokasi, summary, dan logs', () => {",
+                  "  pm.expect(d.alokasi).to.be.an('array');",
+                  "  pm.expect(d.summary).to.be.an('object');",
+                  "  pm.expect(d.logs.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/periode/{{periodeId}}"
           }
         },
         {
-          "name": "PUT Edit Alokasi Melebihi Sangu (Negative 400)",
+          "name": "3.5 PATCH Ubah Sangu & Catatan Periode (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.sanguBulanan).to.eql(2700000);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sanguBulanan\": 2700000,\n  \"catatan\": \"Penyesuaian sangu awal bulan\"\n}"
+            },
+            "url": "{{baseUrl}}/periode/{{periodeId}}"
+          }
+        },
+        {
+          "name": "3.6 PUT Edit Alokasi Melebihi Sangu (Negative 400 ALLOCATION_EXCEEDS_BUDGET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 ALLOCATION_EXCEEDS_BUDGET', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().code).to.eql('ALLOCATION_EXCEEDS_BUDGET');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -127,36 +419,132 @@
           }
         },
         {
-          "name": "PUT Edit Alokasi Tengah Bulan Valid (Positive 200)",
+          "name": "3.7 PUT Edit Alokasi Tengah Bulan Valid (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.summary.totalBatasAlokasi).to.be.at.most(2700000);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    { \"kategoriId\": 1, \"batasAlokasi\": 950000 },\n    { \"kategoriId\": 2, \"batasAlokasi\": 450000 }\n  ]\n}"
+              "raw": "{\n  \"items\": [\n    { \"kategoriId\": 5, \"batasAlokasi\": 350000 }\n  ]\n}"
             },
             "url": "{{baseUrl}}/periode/{{periodeId}}/alokasi"
           }
         },
         {
-          "name": "POST Aktifkan Saat Masih Ada Periode Aktif (Negative 409 ACTIVE_PERIOD_EXISTS)",
+          "name": "3.8 POST Aktifkan Saat Masih Ada Periode Aktif (Negative 409 ACTIVE_PERIOD_EXISTS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 ACTIVE_PERIOD_EXISTS', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('ACTIVE_PERIOD_EXISTS');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/periode/{{periodeId}}/aktifkan"
           }
         },
         {
-          "name": "POST Tutup Bulan Ulang Periode Selesai (Negative 409 PERIOD_ALREADY_CLOSED)",
+          "name": "3.9 POST Tutup Bulan dari DRAFT (Negative 409 INVALID_STATUS_TRANSITION)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 INVALID_STATUS_TRANSITION', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('INVALID_STATUS_TRANSITION');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/periode/1/tutup-bulan"
+            "url": "{{baseUrl}}/periode/{{periodeId}}/tutup-bulan"
           }
         },
         {
-          "name": "POST Batalkan Periode Draft",
+          "name": "3.10 POST Batalkan Periode Draft (Positive 200 DIBATALKAN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 DIBATALKAN', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.status).to.eql('DIBATALKAN');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/periode/{{periodeId}}/batalkan"
+          }
+        },
+        {
+          "name": "3.11 POST Tutup Bulan pada DIBATALKAN (Negative 409 PERIOD_ALREADY_CLOSED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 PERIOD_ALREADY_CLOSED', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('PERIOD_ALREADY_CLOSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/periode/{{periodeId}}/tutup-bulan"
+          }
+        },
+        {
+          "name": "3.12 POST Tutup Bulan Ulang Periode Selesai (Negative 409 PERIOD_ALREADY_CLOSED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 PERIOD_ALREADY_CLOSED (Anti Double Celengan)', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('PERIOD_ALREADY_CLOSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/periode/1/tutup-bulan"
           }
         }
       ]
