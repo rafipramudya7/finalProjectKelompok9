@@ -382,6 +382,16 @@ CORS_ORIGIN="http://localhost:5173"
   ```bash
   npx prisma generate
   ```
+- Setelah `npx prisma generate`, pastikan migrasi Neon sudah dijalankan Lead sebelum menguji API. Anggota lain tidak perlu menjalankan `migrate dev` atau seed ulang ke database bersama. Untuk memeriksa status migrasi tanpa mengubah skema, gunakan:
+  ```bash
+  npx prisma migrate status
+  ```
+- Dependensi `yahoo-finance2` sudah tercantum di `backend/package.json`; tidak diperlukan API key Yahoo Finance. Pastikan terminal berada di folder `backend/`, lalu jalankan:
+  ```bash
+  npm run typecheck
+  ```
+  Setelah server dijalankan pada langkah berikutnya, cek koneksi server dan Neon melalui `GET http://localhost:4000/api/health`. Jangan membagikan atau meng-commit `backend/.env`.
+- Koleksi Postman lima endpoint Anggota 4 dapat diimpor dari [`dokumentasi/postman/a4-saham-idx.postman_collection.json`](./dokumentasi/postman/a4-saham-idx.postman_collection.json). Atur `baseUrl` jika port backend berbeda, lalu jalankan endpoint daftar, tambah saham, sync, histori, dan simulasi. Simulasi mengubah data saham dan mencatat `LogAktivitas` di database.
 Jalankan server Express:
 ```bash
 npm run dev
