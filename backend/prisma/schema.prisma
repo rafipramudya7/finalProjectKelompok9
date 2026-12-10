@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum StatusPeriode {
+  DRAFT
+  AKTIF
+  SELESAI_SURPLUS
+  SELESAI_DEFISIT
+  DIBATALKAN
+}
+
+enum TipeTransaksi {
+  PENGELUARAN
+  PEMASUKAN_TAMBAHAN
+}
+
+enum TipeTransaksiSaham {
+  BELI
+  JUAL
+}
+
+enum TujuanDanaSaham {
+  SALDO_INVESTASI
+  CELENGAN
+}
+
+model PeriodeBulanan {
+  id                Int                 @id @default(autoincrement())
+  bulan             Int
+  tahun             Int
+  sanguBulanan      Float
+  status            StatusPeriode       @default(DRAFT)
+  sisaMasukCelengan Float               @default(0)
+  catatan           String?
+  closedAt          DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  alokasi           AlokasiKategori[]
+  transaksi         TransaksiKeuangan[]
+  notifikasi        Notifikasi[]
+
+  @@unique([tahun, bulan])
+}
+
+model Kategori {
+  id        Int               @id @default(autoincrement())
+  nama      String            @unique
+  warna     String            @default("#3b82f6")
+  createdAt DateTime          @default(now())
+
+  alokasi   AlokasiKategori[]
+}
+
+model AlokasiKategori {
+  id           Int                 @id @default(autoincrement())
+  periodeId    Int
+  kategoriId   Int
+  batasAlokasi Float
+  terpakai     Float               @default(0)
+
+  periode      PeriodeBulanan      @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+  kategori     Kategori            @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+  transaksi    TransaksiKeuangan[]
+
+  @@unique([periodeId, kategoriId])
+}
+
+model TransaksiKeuangan {
+  id           Int              @id @default(autoincrement())
+  periodeId    Int
+  alokasiId    Int?
+  tipe         TipeTransaksi
+  judul        String
+  nominal      Float
+  tanggal      DateTime         @default(now())
+  catatan      String?
+  isOverBudget Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  periode      PeriodeBulanan   @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+  alokasi      AlokasiKategori? @relation(fields: [alokasiId], references: [id], onDelete: SetNull)
+  tags         TransaksiTag[]
+}
+
+model Tag {
+  id        Int            @id @default(autoincrement())
+  nama      String         @unique
+  createdAt DateTime       @default(now())
+
+  transaksi TransaksiTag[]
+}
+
+model TransaksiTag {
+  transaksiId Int
+  tagId       Int
+
+  transaksi   TransaksiKeuangan @relation(fields: [transaksiId], references: [id], onDelete: Cascade)
+  tag         Tag               @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([transaksiId, tagId])
+}
+
+model DompetTabungan {
+  id             Int              @id @default(1)
+  saldoCelengan  Float            @default(0)
+  saldoInvestasi Float            @default(0)
+  updatedAt      DateTime         @updatedAt
+
+  transaksiSaham TransaksiSaham[]
+}
+
+model Saham {
+  id              Int              @id @default(autoincrement())
+  kode            String           @unique
+  nama            String
+  sektor          String?
+  hargaTerakhir   Float
+  perubahanHarian Float            @default(0)
+  persenPerubahan Float            @default(0)
+  terakhirSync    DateTime         @default(now())
+
+  portofolio      PortofolioSaham?
+  transaksiSaham  TransaksiSaham[]
+}
+
+model PortofolioSaham {
+  id            Int      @id @default(autoincrement())
+  sahamId       Int      @unique
+  jumlahLot     Int      @default(0)
+  hargaRataRata Float    @default(0)
+  updatedAt     DateTime @updatedAt
+
+  saham         Saham    @relation(fields: [sahamId], references: [id], onDelete: Restrict)
+}
+
+model TransaksiSaham {
+  id             Int                @id @default(autoincrement())
+  sahamId        Int
+  dompetId       Int                @default(1)
+  tipe           TipeTransaksiSaham
+  tujuanDana     TujuanDanaSaham
+  jumlahLot      Int
+  hargaPerLembar Float
+  totalNominal   Float
+  createdAt      DateTime           @default(now())
+
+  saham          Saham              @relation(fields: [sahamId], references: [id], onDelete: Restrict)
+  dompet         DompetTabungan     @relation(fields: [dompetId], references: [id], onDelete: Restrict)
+}
+
+model Notifikasi {
+  id          Int            @id @default(autoincrement())
+  periodeId   Int
+  pesan       String
+  sudahDibaca Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+
+  periode     PeriodeBulanan @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+}
+
+model LogAktivitas {
+  id        Int      @id @default(autoincrement())
+  entitas   String
+  entitasId Int
+  aksi      String
+  detail    String
+  createdAt DateTime @default(now())
+}

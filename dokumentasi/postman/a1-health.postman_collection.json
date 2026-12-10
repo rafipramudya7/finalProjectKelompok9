@@ -1,0 +1,43 @@
+{
+  "info": {
+    "name": "SakuSangu - A1 Health & Route Check",
+    "_postman_id": "a1-health-sakusangu-2026",
+    "description": "Koleksi Postman Sprint 1 Anggota 1 (Lead) untuk menguji koneksi Express + Neon PostgreSQL dan global 404 handler.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check & Neon DB (Positive 200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. Route Tidak Terdaftar (Negative 404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/route-tidak-ada",
+          "host": ["{{baseUrl}}"],
+          "path": ["route-tidak-ada"]
+        }
+      },
+      "response": []
+    }
+  ]
+}

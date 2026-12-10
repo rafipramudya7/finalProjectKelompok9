@@ -1,0 +1,165 @@
+{
+  "info": {
+    "name": "SakuSangu - A1 Master Kategori, Tag & Periode",
+    "_postman_id": "a1-periode-master-sakusangu-2026",
+    "description": "Koleksi Postman Sprint 2 Anggota 1 (Lead) untuk menguji CRUD Kategori, Tag, Periode Bulanan (Auto-Copy), Edit Alokasi Tengah Bulan, State Machine 5 Status, Tutup Bulan ke Celengan ($transaction), serta Negative Cases (400/409).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api",
+      "type": "string"
+    },
+    {
+      "key": "periodeId",
+      "value": "3",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Master Kategori",
+      "item": [
+        {
+          "name": "GET List Kategori",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/kategori"
+          }
+        },
+        {
+          "name": "POST Tambah Kategori",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Kesehatan\",\n  \"warna\": \"#10B981\"\n}"
+            },
+            "url": "{{baseUrl}}/kategori"
+          }
+        },
+        {
+          "name": "DELETE Kategori Sedang Dipakai (Negative 409)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/kategori/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Master Tag",
+      "item": [
+        {
+          "name": "GET List Tag",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tag"
+          }
+        },
+        {
+          "name": "POST Tambah Tag",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"darurat\"\n}"
+            },
+            "url": "{{baseUrl}}/tag"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Periode & Alokasi",
+      "item": [
+        {
+          "name": "GET Daftar Periode (Filter & Pagination)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/periode?tahun=2026&sortBy=tahun&order=desc&page=1&limit=10"
+          }
+        },
+        {
+          "name": "POST Buat Periode Baru Auto-Copy Alokasi (Positive 201)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bulan\": 1,\n  \"tahun\": 2027,\n  \"sanguBulanan\": 2600000,\n  \"catatan\": \"Periode Januari 2027 auto-copy bulan lalu\"\n}"
+            },
+            "url": "{{baseUrl}}/periode"
+          }
+        },
+        {
+          "name": "POST Buat Periode Bulan Kembar (Negative 409 DUPLICATE_PERIOD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bulan\": 12,\n  \"tahun\": 2026,\n  \"sanguBulanan\": 2500000\n}"
+            },
+            "url": "{{baseUrl}}/periode"
+          }
+        },
+        {
+          "name": "GET Detail Periode + Alokasi + Audit Log",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/periode/{{periodeId}}"
+          }
+        },
+        {
+          "name": "PUT Edit Alokasi Melebihi Sangu (Negative 400)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"kategoriId\": 1, \"batasAlokasi\": 99999999 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/periode/{{periodeId}}/alokasi"
+          }
+        },
+        {
+          "name": "PUT Edit Alokasi Tengah Bulan Valid (Positive 200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"kategoriId\": 1, \"batasAlokasi\": 950000 },\n    { \"kategoriId\": 2, \"batasAlokasi\": 450000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/periode/{{periodeId}}/alokasi"
+          }
+        },
+        {
+          "name": "POST Aktifkan Saat Masih Ada Periode Aktif (Negative 409 ACTIVE_PERIOD_EXISTS)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/periode/{{periodeId}}/aktifkan"
+          }
+        },
+        {
+          "name": "POST Tutup Bulan Ulang Periode Selesai (Negative 409 PERIOD_ALREADY_CLOSED)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/periode/1/tutup-bulan"
+          }
+        },
+        {
+          "name": "POST Batalkan Periode Draft",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/periode/{{periodeId}}/batalkan"
+          }
+        }
+      ]
+    }
+  ]
+}
