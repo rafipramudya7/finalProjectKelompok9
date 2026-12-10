@@ -1,18 +1,15 @@
 # Kontrak Teknis, Spesifikasi Data, Daftar API & Aturan Middleware — SakuSangu
 
-Dokumen ini menjadi **single source of truth** bagi seluruh 5 anggota tim di **1 repositori (`sakusangu`) dengan folder `backend/` dan `frontend/`** agar **Backend (Anggota 1, 2, 3)** dan **Frontend (Anggota 4, 5)** dapat bekerja **secara paralel tanpa saling menunggu**.
+Dokumen ini menjadi **single source of truth** bagi seluruh 5 anggota tim di **1 repositori (`finalProjectKelompok9`)** yang bekerja dengan strategi **Per-Fitur (Vertical Slice)** dalam **2 hari**, mengacu pada spesifikasi UI di [PAGE_FEATURES.md](./PAGE_FEATURES.md) dan [FRONTEND_GUIDE.md](./FRONTEND_GUIDE.md).
 
 ---
 
-## 1. Cara Kerja Paralel dalam 1 Repositori Tanpa Saling Tunggu
+## 1. Cara Kerja Paralel (Vertical Slice) & Database Neon Bersama
 
-1. **Struktur 1 Repositori, 2 Folder Independen:**
-   - **`backend/`** (Port `4000`): Dikerjakan oleh **Anggota 1, Anggota 2, dan Anggota 3**.
-   - **`frontend/`** (Port `5173`): Dikerjakan oleh **Anggota 4 dan Anggota 5**.
-2. **Kontrak JSON Dikunci di Awal:** Semua URL endpoint, nama field request/response, query parameter, dan format error sudah ditetapkan di dokumen ini di root repo (`API_AND_ARCHITECTURE.md`), jadi semua anggota otomatis membaca versi yang sama.
-3. **Backend Bekerja per File Terpisah:** Setiap anggota backend hanya menyentuh file `routes` & `services` miliknya sendiri di `backend/` agar tidak terjadi merge conflict.
-4. **Frontend Tidak Menunggu Backend Selesai:** Anggota 4 & 5 langsung membangun halaman React di `frontend/` menggunakan interface TypeScript pada Bagian 6 (yang disimpan di `frontend/src/types/contracts.ts`). Jika suatu endpoint di `backend/` belum selesai di-merge ke `dev`, frontend dapat memakai data dummy sementara dengan bentuk objek yang 100% sama dengan kontrak JSON di dokumen ini.
-5. **Database Schema Terpusat:** Perubahan `backend/prisma/schema.prisma` hanya dikelola oleh Anggota 1 (atau atas kesepakatan tim di awal Sprint), lalu Anggota 2 & 3 tinggal menjalankan `npx prisma generate`.
+1. **Pondasi Bersama oleh Lead (`rafipramudya7` — Anggota 1):** Pada Sprint 1, Lead membuat kerangka `backend/` (Prisma + **Neon PostgreSQL**, middleware global, route placeholder) dan `frontend/` (Vite + React Router + `Layout.tsx` + `api.ts` + `contracts.ts` + `public/assets/`) lalu mendorong ke `dev`.
+2. **Kerja Paralel Per-Fitur (Nol Saling Tunggu):** Setelah Sprint 1 di-pull, kelima anggota mengerjakan Backend (`backend/src/routes/...`) dan Frontend (`frontend/src/pages/...`) untuk fiturnya masing-masing secara independen.
+3. **Kontrak JSON Dikunci di Awal:** Semua URL endpoint, nama field request/response, query parameter, dan tipe TypeScript (`frontend/src/types/contracts.ts`) dikunci di dokumen ini.
+4. **Shared Neon PostgreSQL:** Database memakai 1 instance **Neon PostgreSQL**. **Hanya Lead (`Anggota 1`)** yang menjalankan `npx prisma migrate dev` dan `npx prisma db seed`. Anggota 2–5 cukup menempelkan link `DATABASE_URL` & `DIRECT_URL` ke `backend/.env` masing-masing lalu menjalankan `npx prisma generate`.
 
 ---
 
@@ -50,8 +47,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum StatusPeriode {
@@ -337,25 +335,29 @@ model LogAktivitas {
 | `DELETE` | `/api/transaksi/:id` | Hapus transaksi pada periode `AKTIF` (kembalikan `terpakai` di `AlokasiKategori` secara atomik + catat log) | — |
 | `GET` | `/api/notifikasi` | Daftar alarm over-budget | `?unreadOnly=true&periodeId=2` |
 | `PATCH` | `/api/notifikasi/:id/baca` | Tandai notifikasi sudah dibaca | — |
-| `GET` | `/api/logs` | Daftar audit log aktivitas | `?entitas=PeriodeBulanan&entitasId=2&page=1&limit=20` |
+| `GET` | `/api/logs` | Daftar audit log aktivitas (wajib mendukung filter **per bulan / periode** di halaman Periode) | `?periodeId=2&entitas=PeriodeBulanan&entitasId=2&page=1&limit=20` |
 
-### D. Celengan, Saham IDX & Investasi (Pemilik: Anggota 3 — `backend/`)
+### D. Dompet Celengan & Transaksi Investasi (Pemilik: Anggota 3 — `backend/`)
 | Method | Endpoint | Deskripsi & Aturan Khusus | Query / Request Body |
 |---|---|---|---|
 | `GET` | `/api/dompet` | Ambil `saldoCelengan` & `saldoInvestasi` saat ini | — |
 | `POST` | `/api/dompet/transfer` | `$transaction` pindah dana antara Celengan dan Saldo Investasi | `{ "arah": "CELENGAN_KE_INVESTASI", "nominal": 500000 }` *(atau `"INVESTASI_KE_CELENGAN"`)* |
-| `GET` | `/api/saham` | Daftar saham IDX dari DB (dropdown pilihan saham & status naik/turun hari ini) | `?search=BBCA` |
-| `POST` | `/api/saham` | Tambah emiten IDX baru (validasi/tarik info `.JK` dari `yahoo-finance2`) | `{ "kode": "TLKM.JK" }` |
-| `POST` | `/api/saham/sync` | Sinkronisasi harga terkini seluruh saham di DB via `yahoo-finance2` (hormati cache 2 menit kecuali `?force=true`) | `?force=true` |
-| `GET` | `/api/saham/:kode/histori` | Data historis harga harian untuk **diagram statistik bulan ini** (mis. 1 bulan terakhir) | `?range=1mo` |
-| `POST` | `/api/saham/:kode/simulasi` | *(Khusus demo/testing saat bursa tutup)* Ubah harga & `persenPerubahan` saham di DB agar skenario **Banner Merah Menyala** mudah diuji | `{ "persenPerubahan": -4.25 }` |
 | `GET` | `/api/investasi/portofolio` | Daftar saham yang dimiliki beserta nilai pasar, unrealized P/L (Rp & %), dan flag `isMerah` | — |
 | `POST` | `/api/investasi/beli` | `$transaction` beli saham pakai `saldoInvestasi` (1 lot = 100 lembar) | `{ "sahamId": 1, "jumlahLot": 2 }` |
 | `POST` | `/api/investasi/jual` | `$transaction` jual saham; hasil jual dikirim ke `CELENGAN` (default) atau `SALDO_INVESTASI` | `{ "sahamId": 1, "jumlahLot": 1, "tujuanDana": "CELENGAN" }` |
 | `GET` | `/api/investasi/transaksi` | Riwayat order beli/jual saham (filter `tipe`, `sahamId`, pagination) | `?tipe=JUAL&page=1&limit=10` |
 
-### E. Dashboard Monitoring (Pemilik: Anggota 2 — `backend/`)
-**`GET /api/dashboard/summary`** — Menghitung seluruh rekap **langsung dari agregasi seluruh data di PostgreSQL** (bukan data halaman 1 saja).
+### E. API Saham IDX (`yahoo-finance2`) (Pemilik: Anggota 4 — `backend/`)
+| Method | Endpoint | Deskripsi & Aturan Khusus | Query / Request Body |
+|---|---|---|---|
+| `GET` | `/api/saham` | Daftar saham IDX dari DB (dropdown pilihan saham & status naik/turun hari ini) | `?search=BBCA` |
+| `POST` | `/api/saham` | Tambah emiten IDX baru (validasi/tarik info `.JK` dari `yahoo-finance2`) | `{ "kode": "TLKM.JK" }` |
+| `POST` | `/api/saham/sync` | Sinkronisasi harga terkini seluruh saham di DB via `yahoo-finance2` (hormati cache 2 menit kecuali `?force=true`) | `?force=true` |
+| `GET` | `/api/saham/:kode/histori` | Data historis harga harian untuk **diagram statistik bulan ini** (dipakai Dashboard & Detail Saham) | `?range=1mo` |
+| `POST` | `/api/saham/:kode/simulasi` | *(Khusus demo/testing saat bursa tutup)* Ubah harga & `persenPerubahan` saham di DB agar skenario **Banner Merah Menyala** mudah diuji | `{ "persenPerubahan": -4.25 }` |
+
+### F. Dashboard Monitoring (Pemilik: Anggota 5 — `backend/`)
+**`GET /api/dashboard/summary`** — Menghitung seluruh rekap **langsung dari agregasi seluruh data di PostgreSQL** (bukan data halaman 1 saja) serta mengirim daftar `portofolioSahamAktif[]` untuk **Kartu Saldo Saham yang bisa digeser** di Dashboard.
 
 Contoh Response JSON:
 ```json
@@ -375,6 +377,32 @@ Contoh Response JSON:
         "persenPerubahan": -3.06,
         "dimilikiDiPortofolio": true,
         "jumlahLot": 5
+      }
+    ],
+    "portofolioSahamAktif": [
+      {
+        "sahamId": 1,
+        "kode": "BBCA.JK",
+        "nama": "Bank Central Asia",
+        "jumlahLot": 2,
+        "hargaTerakhir": 9850,
+        "hargaRataRata": 9600,
+        "nilaiPasar": 1970000,
+        "persenPerubahan": 1.85,
+        "profitLossRp": 50000,
+        "profitLossPersen": 2.60
+      },
+      {
+        "sahamId": 2,
+        "kode": "BBRI.JK",
+        "nama": "Bank Rakyat Indonesia",
+        "jumlahLot": 5,
+        "hargaTerakhir": 4120,
+        "hargaRataRata": 4300,
+        "nilaiPasar": 2060000,
+        "persenPerubahan": -3.06,
+        "profitLossRp": -90000,
+        "profitLossPersen": -4.19
       }
     ],
     "periodeAktif": {
@@ -452,33 +480,33 @@ Tanpa aturan middleware yang seragam, Anggota 1, 2, dan 3 akan menulis format va
 ```text
 backend/
 ├── prisma/
-│   ├── schema.prisma               # [Anggota 1]
-│   └── seed.ts                     # [Anggota 1]
+│   ├── schema.prisma               # [Anggota 1 - Lead]
+│   └── seed.ts                     # [Anggota 1 - Lead]
 ├── src/
-│   ├── index.ts                    # [Anggota 1]
-│   ├── app.ts                      # [Anggota 1] Register middlewares & routes
+│   ├── index.ts                    # [Anggota 1 - Lead]
+│   ├── app.ts                      # [Anggota 1 - Lead] Register middlewares & routes
 │   ├── lib/
-│   │   └── prisma.ts               # [Anggota 1] Singleton PrismaClient
+│   │   └── prisma.ts               # [Anggota 1 - Lead] Singleton PrismaClient
 │   ├── types/
-│   │   └── api.ts                  # [Anggota 1] Shared ApiSuccess/ApiError types
+│   │   └── api.ts                  # [Anggota 1 - Lead] Shared ApiSuccess/ApiError types
 │   ├── middlewares/
-│   │   ├── requestLogger.ts        # [Anggota 1]
-│   │   ├── validate.ts             # [Anggota 1] Zod request validator
-│   │   └── errorHandler.ts         # [Anggota 1] AppError, 404, global error handler
+│   │   ├── requestLogger.ts        # [Anggota 1 - Lead]
+│   │   ├── validate.ts             # [Anggota 1 - Lead] Zod request validator
+│   │   └── errorHandler.ts         # [Anggota 1 - Lead] AppError, 404, global error handler
 │   ├── services/
-│   │   └── yahooFinance.service.ts # [Anggota 3] Wrapper yahoo-finance2 + cache/fallback
+│   │   └── yahooFinance.service.ts # [Anggota 4] Wrapper yahoo-finance2 + cache/fallback
 │   └── routes/
-│       ├── index.ts                # [Anggota 1] Gabungan router /api/*
-│       ├── kategori.routes.ts      # [Anggota 1]
-│       ├── tag.routes.ts           # [Anggota 1]
-│       ├── periode.routes.ts       # [Anggota 1]
+│       ├── index.ts                # [Anggota 1 - Lead] Gabungan router /api/*
+│       ├── kategori.routes.ts      # [Anggota 1 - Lead]
+│       ├── tag.routes.ts           # [Anggota 1 - Lead]
+│       ├── periode.routes.ts       # [Anggota 1 - Lead]
 │       ├── transaksi.routes.ts     # [Anggota 2]
 │       ├── notifikasi.routes.ts    # [Anggota 2]
 │       ├── log.routes.ts           # [Anggota 2]
-│       ├── dashboard.routes.ts     # [Anggota 2]
 │       ├── dompet.routes.ts        # [Anggota 3]
-│       ├── saham.routes.ts         # [Anggota 3]
-│       └── investasi.routes.ts     # [Anggota 3]
+│       ├── investasi.routes.ts     # [Anggota 3]
+│       ├── saham.routes.ts         # [Anggota 4]
+│       └── dashboard.routes.ts     # [Anggota 5]
 ├── .env.example
 ├── package.json
 └── tsconfig.json
@@ -488,16 +516,16 @@ backend/
 
 ## 6. Konvensi Frontend React & Struktur Folder `frontend/`
 
-### Peta Halaman (React Router)
+### Peta Halaman (React Router — Pembagian Per-Fitur)
 | Path | Halaman | Pemilik | Kebutuhan Wajib yang Dipenuhi |
 |---|---|---|---|
-| `/` | `DashboardPage` | Anggota 5 | Auto-polling 10 detik, **Banner Merah Menyala** jika `adaSahamMerah === true`, alarm over-budget, ringkasan global, grafik Recharts |
-| `/periode` | `PeriodeListPage` | Anggota 4 | Daftar periode, filter status/tahun, buat periode baru (auto-copy bulan lalu) |
-| `/periode/:id` | `PeriodeDetailPage` | Anggota 4 | Detail parameter URL `:id`, edit sangu, **edit alokasi tengah bulan**, tombol ubah status (`Aktifkan`, `Batalkan`, `Tutup Bulan`), audit log |
-| `/transaksi` | `TransaksiListPage` | Anggota 4 | Search, filter (periode, tipe, kategori, tag, over-budget), sort, pagination, form input (dropdown kategori & tag dari backend) |
-| `/transaksi/:id` | `TransaksiDetailPage` | Anggota 4 | Detail parameter URL `:id`, edit & hapus transaksi |
-| `/investasi` | `InvestasiPage` | Anggota 5 | Saldo Celengan ↔ Investasi, daftar saham IDX, tombol sync/simulasi, beli & jual saham (kembali ke Celengan) |
-| `/saham/:kode` | `SahamDetailPage` | Anggota 5 | Detail parameter URL `:kode`, grafik pergerakan harga 1 bulan terakhir (Recharts) |
+| `/` | `DashboardPage` | Anggota 5 | Auto-polling 10 detik, **Banner Merah Menyala**, **Kartu Saham geser + grafik sinkron**, **Diagram Lingkaran Alokasi**, ringkasan global |
+| `/periode` | `PeriodeListPage` | Anggota 1 (Lead) | Daftar periode, filter status/tahun, buat periode baru (auto-copy bulan lalu) |
+| `/periode/:id` | `PeriodeDetailPage` | Anggota 1 (Lead) | Detail `:id`, edit sangu, **edit alokasi tengah bulan**, ubah status (`Aktifkan`, `Batalkan`, `Tutup Bulan`), **audit log per bulan** |
+| `/transaksi` | `TransaksiListPage` | Anggota 2 | Search, filter (periode, tipe, kategori, tag, over-budget), sort, pagination, form Pengeluaran & **Pemasukan Dadakan** (serta `TransaksiModal.tsx`) |
+| `/transaksi/:id` | `TransaksiDetailPage` | Anggota 2 | Detail parameter URL `:id`, edit & hapus transaksi |
+| `/investasi` | `InvestasiPage` | Anggota 3 | Saldo Celengan ↔ Investasi, daftar portofolio, beli & jual saham (**kembali ke Celengan**), tombol sync & simulasi demo |
+| `/saham/:kode` | `SahamDetailPage` | Anggota 4 | Detail parameter URL `:kode`, grafik pergerakan harga 1 bulan terakhir (`SahamChart.tsx`) |
 
 ### Aturan Antarmuka Wajib (Ketentuan Rubrik React)
 - Gunakan `useState`, `useEffect`, komponen terpisah dengan `props` yang jelas, dan **Fetch API** terpusat di `src/lib/api.ts`.
@@ -505,31 +533,55 @@ backend/
   1. **Loading state** (skeleton atau spinner saat fetch berjalan).
   2. **Empty state** (pesan jelas ketika daftar/filter kosong).
   3. **Error & Validation state** (tampilkan `message` serta daftar `errors` per field dari backend API).
-  4. **Banner Merah Menyala (`RedAlertBanner`):** Ketika `dashboard.adaSahamMerah === true`, tampilkan alert merah menyala (`bg-red-600 text-white animate-pulse border-4 border-red-300 shadow-lg shadow-red-500/50`) tepat di bagian teratas halaman Dashboard begitu halaman pertama kali dimuat.
+  4. **Banner Merah Menyala (`RedAlertBanner`):** Ketika `dashboard.adaSahamMerah === true`, tampilkan alert merah menyala (`bg-[#DC2626] text-white rounded-xl border-2 border-red-300 shadow-sm animate-pulse`) tepat di bagian teratas halaman Dashboard begitu halaman pertama kali dimuat.
+
+### Design System Disepakati ("Warm Cream & Golden Pixel Finance")
+Agar tampilan buatan Anggota 4 dan Anggota 5 seragam 100% tanpa menggunakan *glassmorphism* yang rumit, seluruh halaman wajib mengikuti token berikut:
+- **Latar & Kartu (Flat Hangat):**
+  - Background halaman: `bg-[#FAF5E8]` (Warm Cream)
+  - Kartu standar: `bg-white border border-[#E7DCC6] rounded-2xl shadow-sm`
+  - Kartu Hero / Dompet Celengan: `bg-[#FFFDF4] border border-[#EBD89B] rounded-2xl`
+  - Teks utama & sekunder: `text-[#231F1A]` dan `text-[#6B6257]`
+- **Warna Semantik Keuangan:**
+  - **Emas Utama (CTA & Celengan):** `bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold` (aksen highlight `#FFD700`)
+  - **Amber Peringatan (Pemakaian 80%–100%):** `bg-[#F59E0B]` / `text-[#B45309]`
+  - **Hijau Emerald & Semanggi (Profit / Aman / Surplus):** `text-[#16A34A]`, badge `bg-[#DCFCE7] text-[#15803D]`, bar aman `bg-[#16A34A]` atau `bg-[#84CC16]`
+  - **Merah Menyala (Saham Turun / Over-Budget / Defisit):** `bg-[#DC2626] text-white`, badge `bg-[#FEE2E2] text-[#DC2626]`
+- **Tipografi & Angka:** Gunakan font `Plus Jakarta Sans` (Google Fonts) dan selalu pasang class Tailwind **`tabular-nums`** pada seluruh nominal Rupiah (`Rp ...`) serta persentase.
+- **Elemen Pixel Bersama:**
+  - Ikon & maskot `16-bit pixel` (`PixelIcons.tsx`): Koin Emas (logo), Celengan Babi Emas, Daun Semanggi 4-Helai, Kantong Koin, & Lonceng Alarm.
+  - RPG Segmented HP Budget Bar (`BudgetHpBar.tsx`): Bar anggaran bersegmen kotak-kotak (`flex gap-1`) agar ringan tanpa gambar tambahan.
+  - Grafik Saham Recharts (`SahamChart.tsx`): Gunakan `type="stepAfter"` pada `<Line>` / `<Area>` untuk nuansa retro-pixel yang bersih di atas grid tipis.
 
 ### Struktur Direktori & Kepemilikan File `frontend/`
 ```text
 frontend/
+├── public/assets/sprites/              # [Anggota 1 - Lead] Salinan sprite dari ./assets/sprites/
 ├── src/
-│   ├── main.tsx                        # [Anggota 4]
-│   ├── App.tsx                         # [Anggota 4] React Router routes
-│   ├── index.css                       # [Anggota 4] Tailwind CSS import
+│   ├── main.tsx                        # [Anggota 1 - Lead]
+│   ├── App.tsx                         # [Anggota 1 - Lead] React Router routes
+│   ├── index.css                       # [Anggota 1 - Lead] Tailwind CSS import & font
 │   ├── lib/
-│   │   └── api.ts                      # [Anggota 4] Fetch API helper & error parser
+│   │   └── api.ts                      # [Anggota 1 - Lead] Fetch API helper & error parser
 │   ├── types/
-│   │   └── contracts.ts                # [Anggota 4] Shared TypeScript interfaces
+│   │   └── contracts.ts                # [Anggota 1 - Lead] Shared TypeScript interfaces
 │   ├── components/
-│   │   ├── Layout.tsx                  # [Anggota 4] Navbar / Sidebar shell
+│   │   ├── Layout.tsx                  # [Anggota 1 - Lead] Navbar hangat & tombol + Catat Transaksi
+│   │   ├── PixelIcons.tsx              # [Anggota 1 - Lead / Shared] Helper komponen sprite pixel
+│   │   ├── BudgetHpBar.tsx             # [Anggota 1 - Lead] Bar anggaran segmen RPG (/periode/:id)
+│   │   ├── TransaksiModal.tsx          # [Anggota 2] Modal input Pengeluaran & Pemasukan Dadakan
+│   │   ├── SahamChart.tsx              # [Anggota 4 / Shared] Recharts grafik saham 1 bulan (stepAfter)
 │   │   ├── RedAlertBanner.tsx          # [Anggota 5] Banner merah menyala saham turun
-│   │   └── SahamChart.tsx              # [Anggota 5] Recharts grafik saham 1 bulan
+│   │   ├── AlokasiPieChart.tsx         # [Anggota 5] Recharts diagram lingkaran alokasi (Dashboard)
+│   │   └── SahamCarouselCard.tsx       # [Anggota 5] Kartu saldo saham bisa digeser (< >)
 │   └── pages/
-│       ├── PeriodeListPage.tsx         # [Anggota 4]
-│       ├── PeriodeDetailPage.tsx       # [Anggota 4]
-│       ├── TransaksiListPage.tsx       # [Anggota 4]
-│       ├── TransaksiDetailPage.tsx     # [Anggota 4]
-│       ├── DashboardPage.tsx           # [Anggota 5]
-│       ├── InvestasiPage.tsx           # [Anggota 5]
-│       └── SahamDetailPage.tsx         # [Anggota 5]
+│       ├── PeriodeListPage.tsx         # [Anggota 1 - Lead]
+│       ├── PeriodeDetailPage.tsx       # [Anggota 1 - Lead]
+│       ├── TransaksiListPage.tsx       # [Anggota 2]
+│       ├── TransaksiDetailPage.tsx     # [Anggota 2]
+│       ├── InvestasiPage.tsx           # [Anggota 3]
+│       ├── SahamDetailPage.tsx         # [Anggota 4]
+│       └── DashboardPage.tsx           # [Anggota 5]
 ├── .env.example
 ├── index.html
 ├── package.json
@@ -669,6 +721,18 @@ export interface DashboardSummary {
     dimilikiDiPortofolio: boolean;
     jumlahLot: number;
   }>;
+  portofolioSahamAktif: Array<{
+    sahamId: number;
+    kode: string;
+    nama: string;
+    jumlahLot: number;
+    hargaTerakhir: number;
+    hargaRataRata: number;
+    nilaiPasar: number;
+    persenPerubahan: number;
+    profitLossRp: number;
+    profitLossPersen: number;
+  }>;
   periodeAktif: {
     id: number;
     bulan: number;
@@ -709,19 +773,19 @@ export interface DashboardSummary {
 
 ---
 
-## 7. Strategi Git Branching (1 Repositori) & Checklist Merge
+## 7. Strategi Git Branching (1 Repositori — 2 Hari) & Checklist Merge
 
 - **`main`:** Hanya berisi kode yang sudah teruji untuk demo.
 - **`dev`:** Branch integrasi tempat seluruh 5 anggota melakukan Pull Request setelah fitur selesai.
-- **Branch Fitur per Anggota:**
-  - `feat/a1-periode-db` — Anggota 1 (`backend/`)
-  - `feat/a2-transaksi-dashboard` — Anggota 2 (`backend/`)
-  - `feat/a3-celengan-investasi` — Anggota 3 (`backend/`)
-  - `feat/a4-fe-periode-transaksi` — Anggota 4 (`frontend/`)
-  - `feat/a5-fe-dashboard-investasi` — Anggota 5 (`frontend/`)
+- **Branch Fitur per Anggota (Vertical Slice):**
+  - `feat/a1-periode-pondasi` — Anggota 1 (`rafipramudya7` — Lead)
+  - `feat/a2-transaksi-overbudget` — Anggota 2
+  - `feat/a3-celengan-investasi` — Anggota 3
+  - `feat/a4-saham-idx-chart` — Anggota 4
+  - `feat/a5-dashboard-qa` — Anggota 5
 
 ### Aturan Sinkronisasi & Checklist Sebelum PR ke `dev`
-1. Jika ada perubahan endpoint atau field JSON, wajib update `API_AND_ARCHITECTURE.md` dan `frontend/src/types/contracts.ts` serta informasikan tim via grup.
+1. Jika ada perubahan endpoint atau field JSON, wajib update `API_AND_ARCHITECTURE.md` dan `frontend/src/types/contracts.ts` melalui Lead.
 2. Tidak ada error TypeScript (`npx tsc --noEmit` lulus di `backend/` dan `frontend/`).
 3. Hanya menyentuh file milik sendiri (sesuai peta direktori Bagian 5 & 6).
-4. Endpoint baru sudah diuji minimal 1 positive case & 1 negative case dengan format error standar (`AppError` / Zod `validate`).
+4. Endpoint/halaman sudah diuji (1 positive case + 1 negative case) dan **screenshot bukti sudah disimpan di `dokumentasi/sprint-X/`**.

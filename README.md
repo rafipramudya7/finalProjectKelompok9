@@ -3,7 +3,10 @@
 > **Proyek Akhir Pemrograman Web (ET234305)** · Semester 3 · Departemen Teknologi Informasi ITS  
 > **Repositori Proyek (`finalProjectKelompok9`):** `https://github.com/rafipramudya7/finalProjectKelompok9` *(berisi folder `frontend/` dan `backend/`)*  
 >
-> Dokumentasi kontrak API, spesifikasi database lengkap, aturan middleware, dan panduan kerja paralel tersedia di **[API_AND_ARCHITECTURE.md](./API_AND_ARCHITECTURE.md)**.
+> - Kontrak API, spesifikasi database, & aturan middleware: **[API_AND_ARCHITECTURE.md](./API_AND_ARCHITECTURE.md)**
+> - Rincian fitur & interaksi setiap halaman: **[PAGE_FEATURES.md](./PAGE_FEATURES.md)**
+> - Panduan desain UI (*Warm Cream & Golden Pixel Finance*), mockup 4 halaman, & katalog sprite: **[FRONTEND_GUIDE.md](./FRONTEND_GUIDE.md)** (folder **[`./assets/`](./assets/)**).
+> - Bukti screenshot per sprint: **[`./dokumentasi/`](./dokumentasi/README.md)**
 
 ---
 
@@ -85,11 +88,13 @@ flowchart LR
 #### Modul 4 — Dashboard Monitoring Auto-Update & Alarm "Merah Menyala"
 - **Banner Merah Menyala (Prioritas Utama Saat Dashboard Dibuka):**
   - Begitu pengguna membuka halaman Dashboard (`/`), sistem langsung mengecek apakah ada saham di portofolio/watchlist yang sedang mengalami penurunan hari ini (`persenPerubahan < 0`).
-  - Jika ada yang merah, di bagian **paling atas halaman** langsung menyala **Banner Peringatan Merah Menyala** (*high-contrast glowing & pulsing red alert*) yang menampilkan daftar kode saham yang turun, harga terkini, dan persentase penurunannya sehingga langsung mencuri perhatian.
-- **Diagram Statistik Pergerakan Saham Bulan Ini:**
-  - Menggunakan grafik garis/area (**Recharts**) untuk memvisualisasikan tren pergerakan harga saham selama **1 bulan terakhir** (harian dari `yahoo-finance2`), lengkap dengan warna indikator hijau (naik) dan merah (turun).
-- **Monitoring Anggaran & Auto-Refresh:**
-  - Dashboard melakukan **auto-polling setiap 10 detik** untuk memperbarui ringkasan saldo (sisa dana bulan aktif, Celengan, Investasi, nilai portofolio), progress bar tiap pos alokasi, alarm over-budget, dan rekap jumlah periode per status yang dihitung langsung dari seluruh data database.
+  - Jika ada yang merah, di bagian **paling atas halaman** langsung menyala **Banner Peringatan Merah Menyala** yang menampilkan daftar kode saham yang turun, harga terkini, dan persentase penurunannya.
+- **Kartu Saldo Saham Bisa Digeser (`< >`) + Grafik Ikut Berubah:**
+  - Kartu KPI ke-3 menampilkan saham yang **sedang dipegang** di portofolio lengkap dengan tombol geser kiri/kanan. Saat digeser ke saham lain (atau dipilih di pemilih saham), **Diagram Statistik Pergerakan Saham Bulan Ini** di bawahnya otomatis ikut berubah menampilkan pergerakan 1 bulan saham tersebut (hijau saat naik, merah saat turun).
+- **Alokasi Anggaran dalam Diagram Lingkaran (Donut Chart):**
+  - Di Dashboard, proporsi alokasi dan pemakaian tiap kategori ditampilkan sebagai **Diagram Lingkaran (`PieChart` Recharts)** agar terbaca cepat dalam sekali lihat, sedangkan di halaman `/periode/:id` tetap memakai bar lengkap dengan form edit alokasi tengah bulan.
+- **Monitoring & Auto-Refresh:**
+  - Dashboard melakukan **auto-polling setiap 10 detik** untuk memperbarui ringkasan saldo (sisa dana bulan aktif, Celengan, Investasi, nilai portofolio), alarm over-budget, dan rekap jumlah periode per status yang dihitung langsung dari seluruh data database.
 
 ---
 
@@ -256,46 +261,44 @@ Backend menerapkan **3 aturan bisnis wajib** dan **transaksi atomik (`prisma.$tr
 
 ---
 
-## 5. Pembagian Tugas Tim (5 Mahasiswa — 1 Repositori, Folder Terpisah)
+## 5. Pembagian Tugas Tim (5 Mahasiswa — Mode Cepat Per-Fitur / Vertical Slice)
 
-Proyek dikelola dalam **1 repositori utama** dengan dua folder terpisah (**`backend/`** dikerjakan oleh 3 orang dan **`frontend/`** dikerjakan oleh 2 orang). Pembagian file/route dipisahkan secara tegas agar seluruh anggota dapat bekerja **paralel tanpa saling menunggu dan minim konflik Git** (mengacu pada kontrak JSON di [API_AND_ARCHITECTURE.md](./API_AND_ARCHITECTURE.md)).
+Untuk mengejar target selesai dalam **2 hari**, tim menggunakan strategi **Vertical Slice (Per-Fitur Full-Stack)**: setelah **Anggota 1 (Lead)** mengunci pondasi DB Neon, middleware, dan kerangka router/layout di Sprint 1, **kelima anggota langsung mengerjakan Backend + Frontend fiturnya masing-masing secara paralel tanpa saling menunggu** (mengacu pada [API_AND_ARCHITECTURE.md](./API_AND_ARCHITECTURE.md), [PAGE_FEATURES.md](./PAGE_FEATURES.md), dan [FRONTEND_GUIDE.md](./FRONTEND_GUIDE.md)).
 
-### A. Tim Backend — Folder `backend/` (3 Orang)
-| Anggota | Peran | Tanggung Jawab Fitur | Kepemilikan File (di `backend/`) | Branch Git |
+| Anggota | Peran | Tanggung Jawab Fitur (Backend + Frontend) | File Milik Sendiri (Anti Tabrakan) | Branch Git |
 |---|---|---|---|---|
-| **Anggota 1** | **Database & Backend Core (Periode & Alokasi)** | • Setup `schema.prisma`, migrasi & `seed.ts`<br>• Setup `app.ts` & middleware global (`errorHandler`, `validate`, `requestLogger`)<br>• CRUD `Kategori` & `Tag` (dropdown)<br>• CRUD `PeriodeBulanan` + **auto-copy alokasi bulan lalu**<br>• Edit alokasi di tengah bulan (`PUT /alokasi`)<br>• State machine 5 status & `$transaction` **Tutup Bulan → Celengan** | `backend/prisma/*`<br>`backend/src/app.ts`, `backend/src/index.ts`<br>`backend/src/lib/prisma.ts`<br>`backend/src/middlewares/*`<br>`backend/src/routes/kategori.*`<br>`backend/src/routes/tag.*`<br>`backend/src/routes/periode.*` | `feat/a1-periode-db` |
-| **Anggota 2** | **Backend Transaksi, Alarm & Dashboard Rekap** | • CRUD `TransaksiKeuangan` (Pengeluaran & Pemasukan Tambahan)<br>• Relasi M:N `TransaksiTag`<br>• Pencarian, filter multi-kriteria, pengurutan & pagination<br>• `$transaction` pengeluaran + **Alarm `Notifikasi` Over-Budget**<br>• Endpoint `Notifikasi`, `LogAktivitas`, & agregasi **`GET /api/dashboard/summary`** | `backend/src/routes/transaksi.*`<br>`backend/src/routes/notifikasi.*`<br>`backend/src/routes/log.*`<br>`backend/src/routes/dashboard.*` | `feat/a2-transaksi-dashboard` |
-| **Anggota 3** | **Backend Celengan, Investasi & API Saham IDX** | • Endpoint `DompetTabungan` & `$transaction` **Transfer Celengan ↔ Saldo Investasi**<br>• Integrasi **`yahoo-finance2`** (sync harga `.JK`, caching DB, fallback, histori 1 bulan, endpoint simulasi untuk demo)<br>• `$transaction` **Beli & Jual Saham** (hasil jual kembali ke Celengan/Investasi) & riwayat order | `backend/src/routes/dompet.*`<br>`backend/src/routes/saham.*`<br>`backend/src/routes/investasi.*`<br>`backend/src/services/yahooFinance.service.ts` | `feat/a3-celengan-investasi` |
-
-### B. Tim Frontend — Folder `frontend/` (2 Orang)
-| Anggota | Peran | Tanggung Jawab Fitur | Kepemilikan File (di `frontend/`) | Branch Git |
-|---|---|---|---|---|
-| **Anggota 4** | **Frontend Setup, Periode, Alokasi & Transaksi** | • Setup Vite + React Router + Tailwind + `apiFetch` helper + `contracts.ts`<br>• Komponen `Layout.tsx` (Navbar/Sidebar)<br>• Halaman `/periode` & `/periode/:id` (buat bulan, edit sangu, **edit alokasi tengah bulan**, ubah status, lihat log)<br>• Halaman `/transaksi` & `/transaksi/:id` (search, filter, sort, pagination, form dropdown backend & multi-tag) | `frontend/src/App.tsx`, `frontend/src/main.tsx`<br>`frontend/src/lib/api.ts`<br>`frontend/src/types/contracts.ts`<br>`frontend/src/components/Layout.tsx`<br>`frontend/src/pages/Periode*`<br>`frontend/src/pages/Transaksi*` | `feat/a4-fe-periode-transaksi` |
-| **Anggota 5** | **Frontend Dashboard, Celengan, Investasi & QA** | • Halaman `/` **Dashboard Monitoring** (auto-polling 10 detik, **Banner Merah Menyala** saham turun, alarm over-budget, progress bar alokasi, diagram Recharts)<br>• Halaman `/investasi` & `/saham/:kode` (transfer celengan, beli/jual saham balik ke celengan, grafik pergerakan 1 bulan)<br>• Pengujian end-to-end 3 skenario wajib & pengumpulan screenshot README | `frontend/src/pages/DashboardPage.tsx`<br>`frontend/src/pages/InvestasiPage.tsx`<br>`frontend/src/pages/SahamDetailPage.tsx`<br>`frontend/src/components/SahamChart.tsx`<br>`frontend/src/components/RedAlertBanner.tsx` | `feat/a5-fe-dashboard-investasi` |
+| **Anggota 1 (`rafipramudya7` — Lead)** | **Fondasi, Neon DB, Periode & Alokasi** | • Init proyek `backend/` & `frontend/`, setup **Neon PostgreSQL** (`schema.prisma`, migrate, seed), middleware global, `Layout.tsx`, `api.ts`, `contracts.ts`<br>• CRUD `Kategori`, `Tag`, `PeriodeBulanan` (**auto-copy alokasi bulan lalu**, **edit alokasi tengah bulan**, 5 status, `$transaction` **Tutup Bulan → Celengan**)<br>• Halaman `/periode` & `/periode/:id` lengkap dengan **Audit Log per bulan** | `backend/prisma/*`, `backend/src/app.ts`, `backend/src/middlewares/*`, `backend/src/routes/{index,kategori,tag,periode}.routes.ts`<br>`frontend/src/{App,main}.tsx`, `frontend/src/lib/*`, `frontend/src/types/*`, `frontend/src/components/{Layout,PixelIcons,BudgetHpBar}.tsx`, `frontend/src/pages/Periode*` | `feat/a1-periode-pondasi` |
+| **Anggota 2** | **Transaksi Keuangan, Pemasukan Dadakan & Over-Budget** | • CRUD `TransaksiKeuangan` (Pengeluaran & **Pemasukan Dadakan/Tambahan**)<br>• Relasi M:N `TransaksiTag`, search, filter multi-kriteria, sort, pagination<br>• `$transaction` pengeluaran + **Alarm `Notifikasi` Over-Budget**, endpoint `notifikasi` & `logs` (`?periodeId=`)<br>• Halaman `/transaksi`, `/transaksi/:id`, & modal global **`TransaksiModal.tsx`** (`+ Catat Transaksi`) | `backend/src/routes/transaksi.routes.ts`<br>`backend/src/routes/notifikasi.routes.ts`<br>`backend/src/routes/log.routes.ts`<br>`frontend/src/components/TransaksiModal.tsx`<br>`frontend/src/pages/Transaksi*` | `feat/a2-transaksi-overbudget` |
+| **Anggota 3** | **Celengan, Dompet Investasi & Beli/Jual Saham** | • Endpoint `DompetTabungan` & `$transaction` **Transfer Celengan ↔ Saldo Investasi**<br>• `$transaction` **Beli Saham** & **Jual Saham Kembali ke Celengan/Investasi** (`PortofolioSaham`, `TransaksiSaham`) + riwayat order<br>• Halaman `/investasi` (transfer, portofolio, beli/jual saham, riwayat order, tombol sync & simulasi demo) | `backend/src/routes/dompet.routes.ts`<br>`backend/src/routes/investasi.routes.ts`<br>`frontend/src/pages/InvestasiPage.tsx` | `feat/a3-celengan-investasi` |
+| **Anggota 4** | **Integrasi API Saham IDX (`yahoo-finance2`) & Grafik** | • Service **`yahooFinance.service.ts`** (sync harga `.JK`, cache DB 2 menit, fallback offline, histori 1 bulan)<br>• Endpoint `/api/saham` (list, tambah emiten, sync, histori 1 bulan, simulasi demo)<br>• Komponen shared **`SahamChart.tsx`** (`stepAfter`) & halaman `/saham/:kode` | `backend/src/services/yahooFinance.service.ts`<br>`backend/src/routes/saham.routes.ts`<br>`frontend/src/components/SahamChart.tsx`<br>`frontend/src/pages/SahamDetailPage.tsx` | `feat/a4-saham-idx-chart` |
+| **Anggota 5** | **Dashboard Monitoring Real-Time & QA** | • Endpoint **`GET /api/dashboard/summary`** (agregasi seluruh data DB + `portofolioSahamAktif[]`)<br>• Halaman `/` **Dashboard Monitoring**: **Banner Merah Menyala**, **Kartu Saldo Saham bisa digeser (`< >`) & sinkron ke grafik**, **Diagram Lingkaran Alokasi**, auto-polling 10 detik<br>• Koordinator uji 3 skenario rubrik & dokumentasi screenshot | `backend/src/routes/dashboard.routes.ts`<br>`frontend/src/pages/DashboardPage.tsx`<br>`frontend/src/components/RedAlertBanner.tsx`<br>`frontend/src/components/AlokasiPieChart.tsx`<br>`frontend/src/components/SahamCarouselCard.tsx` | `feat/a5-dashboard-qa` |
 
 ---
 
-## 6. Pembagian Sprint (Minggu 14 → Minggu 16)
+## 6. Pembagian Sprint Padat (2 Hari — Hari Ini & Besok)
 
-| Sprint | Waktu | Fokus Utama | Target Deliverable Setiap Anggota |
+Setiap akhir sprint, anggota **wajib mengambil screenshot hasil uji** dan menyimpannya ke folder `dokumentasi/sprint-X/` sebelum membuat Pull Request ke branch `dev`.
+
+| Sprint | Jadwal | Fokus Utama | Deliverable Rinci & Bukti Wajib (`dokumentasi/`) |
 |---|---|---|---|
-| **Sprint 0: Setup Repo & Kontrak** | Hari 1 | Inisialisasi 1 repo (`backend/` + `frontend/`) & kontrak paralel | • **A1:** Push struktur awal `backend/` (Express + TS, `schema.prisma`, `prisma migrate dev`, `prisma db seed`, middleware global) + `README.md` & `API_AND_ARCHITECTURE.md` di root repo.<br>• **A4:** Push struktur awal `frontend/` (Vite + React Router + Tailwind + `contracts.ts` & `api.ts`).<br>• **Semua Anggota:** Clone repo yang sama, pull `main`, buat branch `feat/aX-*`, dan uji `GET /api/health`. |
-| **Sprint 1: Core Parallel Dev** | Hari 2–6 | Semua modul berjalan paralel tanpa saling tunggu | • **A1 (`backend/`):** Endpoint `kategori`, `tag`, `periode` (auto-copy alokasi, edit alokasi, state transitions).<br>• **A2 (`backend/`):** Endpoint `transaksi` (CRUD, search/filter/sort/pagination, M:N tag, over-budget alarm).<br>• **A3 (`backend/`):** Endpoint `dompet` (transfer celengan) & `saham` (`yahoo-finance2` sync + histori 1 bulan).<br>• **A4 (`frontend/`):** UI `/periode`, `/periode/:id`, `/transaksi`, `/transaksi/:id` (pakai `contracts.ts`).<br>• **A5 (`frontend/`):** UI `/` Dashboard skeleton, `RedAlertBanner` merah menyala, & halaman `/investasi` skeleton. |
-| **Sprint 2: Integrasi Full-Stack** | Hari 7–11 | Integrasi `frontend/` ↔ `backend/` di localhost | • **A1:** Finalisasi `$transaction` Tutup Bulan → Celengan & validasi aturan bisnis.<br>• **A2:** Finalisasi `GET /api/dashboard/summary` (rekap global lintas halaman) + `logs` + `notifikasi`.<br>• **A3:** Finalisasi `$transaction` Beli & Jual Saham (balik ke Celengan) + endpoint simulasi demo.<br>• **A4 & A5:** Hubungkan semua halaman ke `http://localhost:4000/api` pakai Fetch API, pasang Recharts grafik 1 bulan & auto-polling 10 detik. Merge semua ke branch `dev`. |
-| **Sprint 3: Testing & Demo Prep** | Hari 12–14 | Verifikasi rubrik & kesiapan demo localhost | • **Semua Anggota:** Jalankan `backend/` (`:4000`) & `frontend/` (`:5173`) bersamaan, uji 3 skenario wajib (Positive Case, Negative Case + Rollback, Konsistensi Dashboard).<br>• **A5 + Semua:** Ambil screenshot aplikasi, lengkapi tabel kontribusi di `README.md`, merge `dev → main`, gladi bersih demo. |
+| **Sprint 1: Fondasi & Setup Neon DB** | **Hari 1 (Pagi–Siang)** | Kunci pondasi bersama agar 5 orang bisa jalan paralel | • **A1 (Lead):** Setup project `backend/` & `frontend/`, isi `.env` Neon DB, jalankan `npx prisma migrate dev` & `npx prisma db seed`, buat middleware global + route kosong + `Layout.tsx` + `contracts.ts` + salin `assets/sprites` ke `frontend/public/assets/sprites/`, push ke `dev`.<br>• **A2–A5:** `git pull origin dev`, buat `backend/.env` dengan link Neon DB dari Lead, jalankan `npx prisma generate`, cek `GET /api/health` & React `:5173`.<br>• **Bukti:** Screenshot terminal migrate+seed & halaman awal di `dokumentasi/sprint-1/`. |
+| **Sprint 2: Backend Core & Transaksi DB** | **Hari 1 (Sore–Malam)** | Semua endpoint Express + Zod + `$transaction` selesai & teruji | • **A1:** `/api/kategori`, `/api/tag`, `/api/periode/*` (auto-copy, edit alokasi tengah bulan, 5 status, `$transaction` Tutup Bulan → Celengan).<br>• **A2:** `/api/transaksi/*` (search/filter/sort/pagination, M:N tag, pemasukan dadakan, `$transaction` + alarm over-budget), `/api/notifikasi/*`, `/api/logs` (`?periodeId=`).<br>• **A3:** `/api/dompet/*` & `/api/investasi/*` (`$transaction` transfer, beli, jual kembali ke Celengan).<br>• **A4:** `yahooFinance.service.ts` & `/api/saham/*` (sync, histori 1 bulan, simulasi demo).<br>• **A5:** `/api/dashboard/summary` (agregasi global DB).<br>• **Bukti:** Screenshot Postman/Thunder Client (positive + negative/rollback case) ke `dokumentasi/sprint-2/`, lalu merge semua ke `dev`. |
+| **Sprint 3: Frontend Fitur & Integrasi API** | **Hari 2 (Pagi–Sore)** | Seluruh halaman React terhubung ke API nyata & gaya Warm Cream Pixel | • **A1:** `/periode` & `/periode/:id` (edit alokasi tengah bulan, stepper status, audit log per bulan).<br>• **A2:** `/transaksi`, `/transaksi/:id`, & `TransaksiModal.tsx` (`+ Catat Transaksi` Pengeluaran & Pemasukan Dadakan).<br>• **A3:** `/investasi` (transfer celengan, beli/jual ke Celengan, riwayat order, simulasi harga).<br>• **A4:** `SahamChart.tsx` (`stepAfter`) & `/saham/:kode`.<br>• **A5:** `/` Dashboard (Banner Merah Menyala, Kartu Saham geser + grafik sinkron, Diagram Lingkaran Alokasi, auto-polling 10s).<br>• **Bukti:** Screenshot tiap halaman berjalan ke `dokumentasi/sprint-3/`, lalu merge semua ke `dev`. |
+| **Sprint 4: Pengujian Rubrik, Screenshot & Gladi Demo** | **Hari 2 (Malam)** | Uji 3 skenario wajib, rapikan README & merge ke `main` | • **Semua Anggota:** Uji alur lengkap end-to-end (Positive Case, Negative Case + Rollback, Konsistensi Dashboard lintas halaman).<br>• **A5 + Semua:** Simpan screenshot final ke `dokumentasi/sprint-4/`, lengkapi tabel kontribusi di `README.md`, merge `dev → main`, dan bedah kode bersama 30 menit. |
 
 ---
 
-## 7. Cara Menjalankan Aplikasi
+## 7. Cara Menjalankan Aplikasi (Shared Neon PostgreSQL)
 
 ### Prasyarat
 - Node.js v20+ & npm
-- PostgreSQL (lokal atau **Neon** serverless PostgreSQL)
+- Akun/Database **Neon PostgreSQL** (link `DATABASE_URL` dibagikan oleh Lead di grup tim)
 
-### 0. Clone Repositori
+### 0. Clone Repositori & Ambil Branch Integrasi
 ```bash
 git clone https://github.com/rafipramudya7/finalProjectKelompok9.git
 cd finalProjectKelompok9
+git checkout dev
 ```
 
 ### 1. Jalankan Backend (`backend/`) — Terminal 1
@@ -303,16 +306,24 @@ cd finalProjectKelompok9
 cd backend
 npm install
 ```
-Buat file `.env` di `backend/.env` berdasarkan `.env.example`:
+Salin `backend/.env.example` menjadi `backend/.env` dan tempel link **Neon PostgreSQL** dari Lead (**JANGAN commit file `.env`**):
 ```env
 PORT=4000
-DATABASE_URL="postgresql://postgres:password@localhost:5432/sakusangu?schema=public"
+DATABASE_URL="postgresql://<user>:<password>@<ep-xxxx-pooler.ap-southeast-1.aws.neon.tech>/<dbname>?sslmode=require"
+DIRECT_URL="postgresql://<user>:<password>@<ep-xxxx.ap-southeast-1.aws.neon.tech>/<dbname>?sslmode=require"
 CORS_ORIGIN="http://localhost:5173"
 ```
-Jalankan migrasi database, generate Prisma Client, isi data awal (seed), lalu jalankan server:
+- **Khusus Lead (Anggota 1) — Cukup dijalankan 1x untuk inisialisasi database Neon:**
+  ```bash
+  npx prisma migrate dev --name init
+  npx prisma db seed
+  ```
+- **Untuk Anggota 2–5 (setelah Lead selesai migrate & seed):**
+  ```bash
+  npx prisma generate
+  ```
+Jalankan server Express:
 ```bash
-npx prisma migrate dev --name init
-npx prisma db seed
 npm run dev
 ```
 Backend aktif di `http://localhost:4000`.
@@ -322,7 +333,7 @@ Backend aktif di `http://localhost:4000`.
 cd frontend
 npm install
 ```
-Buat file `.env` di `frontend/.env` berdasarkan `.env.example`:
+Salin `frontend/.env.example` menjadi `frontend/.env`:
 ```env
 VITE_API_BASE_URL="http://localhost:4000/api"
 ```
@@ -356,20 +367,20 @@ Aplikasi dapat diakses di `http://localhost:5173`.
 
 ## 9. Kontribusi Setiap Anggota
 
-| No | Nama Lengkap | NRP | Folder Kerja | Peran | Ringkasan Kontribusi Nyata |
-|---|---|---|---|---|---|
-| 1 | *(Isi Nama Anggota 1)* | *(NRP)* | `backend/` | Database & Backend Core | Schema Prisma, seed, middleware, periode & tutup bulan |
-| 2 | *(Isi Nama Anggota 2)* | *(NRP)* | `backend/` | Backend Transaksi & Dashboard | CRUD transaksi, filter/pagination, over-budget alarm, dashboard rekap |
-| 3 | *(Isi Nama Anggota 3)* | *(NRP)* | `backend/` | Backend Celengan & Investasi | Transfer dompet, integrasi `yahoo-finance2`, beli/jual saham |
-| 4 | *(Isi Nama Anggota 4)* | *(NRP)* | `frontend/` | Frontend Periode & Transaksi | Setup router/API client, halaman periode, edit alokasi, daftar & detail transaksi |
-| 5 | *(Isi Nama Anggota 5)* | *(NRP)* | `frontend/` | Frontend Dashboard, Investasi & QA | Dashboard auto-update, banner merah menyala, grafik Recharts, investasi, testing |
+| No | Nama Lengkap / Akun GitHub | NRP | Peran (Vertical Slice) | Ringkasan Kontribusi Nyata |
+|---|---|---|---|---|
+| 1 | **`rafipramudya7`** *(Lead)* | *(NRP)* | Fondasi, Neon DB, Periode & Alokasi | Setup Neon + Prisma + Middleware + Layout, CRUD Periode, edit alokasi, tutup bulan, audit log per bulan |
+| 2 | *(Isi Nama Anggota 2)* | *(NRP)* | Transaksi, Pemasukan Dadakan & Over-Budget | CRUD transaksi, filter/pagination, M:N tag, `$transaction` + alarm over-budget, modal input |
+| 3 | *(Isi Nama Anggota 3)* | *(NRP)* | Celengan, Dompet & Order Saham | Transfer Celengan ↔ Investasi, `$transaction` beli/jual saham kembali ke Celengan, halaman `/investasi` |
+| 4 | *(Isi Nama Anggota 4)* | *(NRP)* | API Saham IDX & Grafik Saham | Service `yahoo-finance2`, sync/histori/simulasi saham, komponen `SahamChart`, halaman `/saham/:kode` |
+| 5 | *(Isi Nama Anggota 5)* | *(NRP)* | Dashboard Real-Time & QA | Endpoint `dashboard/summary`, Banner Merah Menyala, Kartu Saham geser, Pie Chart alokasi, auto-polling 10s, uji skenario |
 
 ---
 
 ## 10. Tangkapan Layar Aplikasi
 
-*(Tambahkan tangkapan layar setelah aplikasi selesai diuji)*
-- `![Dashboard Monitoring & Banner Merah Menyala](./docs/screenshots/dashboard-red-alert.png)`
-- `![Kelola Periode & Edit Alokasi Tengah Bulan](./docs/screenshots/periode-alokasi.png)`
-- `![Daftar & Filter Transaksi Multi-Tag](./docs/screenshots/transaksi-list.png)`
-- `![Celengan, Portofolio & Grafik Saham IDX 1 Bulan](./docs/screenshots/investasi-chart.png)`
+*(Taruh screenshot bukti tiap sprint di folder `dokumentasi/sprint-1/` s.d. `sprint-4/`, lalu tampilkan hasil final di bawah ini)*
+- `![Dashboard Monitoring & Banner Merah Menyala](./dokumentasi/sprint-4/dashboard-red-alert.png)`
+- `![Kelola Periode, Edit Alokasi & Log Per Bulan](./dokumentasi/sprint-4/periode-alokasi.png)`
+- `![Daftar & Filter Transaksi Multi-Tag + Pemasukan Dadakan](./dokumentasi/sprint-4/transaksi-list.png)`
+- `![Celengan, Portofolio & Grafik Saham IDX 1 Bulan](./dokumentasi/sprint-4/investasi-chart.png)`
