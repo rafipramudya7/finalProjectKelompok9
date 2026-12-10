@@ -1,33 +1,28 @@
 # Folder Dokumentasi & Bukti Uji per Sprint
 
-Folder ini wajib diisi **tangkapan layar (screenshot)** hasil kerja dan pengujian dari masing-masing anggota di akhir setiap sprint sebelum melakukan Pull Request ke branch `dev`.
+Folder ini wajib diisi bukti hasil kerja masing-masing anggota **sebelum melakukan Pull Request ke branch `dev`**:
+
+1. **Backlog Backend (`Sprint 1` & `Sprint 2`):**
+   - Wajib **export Postman Collection** (`.json`) dari seluruh endpoint yang dikerjakan ke **`dokumentasi/postman/`** (isi minimal 1 request **Positive Case** + 1 request **Negative Case** per endpoint).
+   - Wajib simpan **screenshot hasil test di Postman** ke **`dokumentasi/sprint-1/`** atau **`dokumentasi/sprint-2/`**.
+2. **Backlog Frontend (`Sprint 1` & `Sprint 3`):**
+   - Wajib simpan **screenshot tampilan halaman React berjalan** (terhubung API nyata, bukan dummy) ke **`dokumentasi/sprint-1/`** atau **`dokumentasi/sprint-3/`**.
+3. **Pengujian Akhir & Demo (`Sprint 4`):**
+   - Simpan bukti **3 skenario uji wajib ET234305** di **`dokumentasi/sprint-4/`** (untuk langsung ditautkan ke `README.md`) dan gabungkan Postman Collection bila perlu di `dokumentasi/postman/`.
 
 ---
 
 ## Struktur Folder
-- `sprint-1/` — Bukti pondasi berjalan (migrasi & seed Neon DB, `GET /api/health`, template Vite React + Tailwind + layout tampil).
-- `sprint-2/` — Bukti endpoint backend berjalan (Postman / Thunder Client / curl): positive case, negative case (error JSON 400/409), dan rollback `$transaction`.
-- `sprint-3/` — Bukti tampilan frontend tiap halaman sudah terhubung ke data Neon DB asli (tidak pakai dummy lagi).
-- `sprint-4/` — Bukti 3 skenario uji wajib ET234305 (untuk langsung ditautkan di `README.md` saat pengumpulan).
+- `postman/` — File export Postman Collection (`.postman_collection.json`) untuk setiap modul backend (`a1-...`, `a2-...`, `a3-...`, `a4-...`, `a5-...`).
+- `sprint-1/` — Bukti pondasi berjalan (terminal Neon migrate & seed, Postman `GET /api/health`, serta screenshot shell Frontend React).
+- `sprint-2/` — Screenshot hasil pengujian **Postman** seluruh endpoint backend (Positive Case, Negative Case `400`/`404`/`409`, dan bukti `$transaction` rollback).
+- `sprint-3/` — Screenshot tampilan **halaman Frontend** tiap fitur (`/periode`, `/transaksi`, `/investasi`, `/saham/:kode`, `/`) beserta status Loading/Empty/Error.
+- `sprint-4/` — Screenshot lengkap **3 skenario uji wajib** (Alur Berhasil, Positive & Negative Case, Konsistensi Dashboard lintas halaman).
 
 ---
 
-## Aturan Penamaan File Screenshot
-Gunakan format:
-`a<nomor-anggota>-<fitur>-<keterangan>.png`
-
-Contoh:
-- `a1-neon-migrate-seed.png`
-- `a1-periode-tutup-bulan-celengan.png`
-- `a2-transaksi-overbudget-rollback.png`
-- `a3-investasi-jual-ke-celengan.png`
-- `a4-saham-idx-sync-chart.png`
-- `a5-dashboard-merah-menyala.png`
-
----
-
-## Checklist Bukti Wajib per Sprint
-- [ ] **Sprint 1:** Screenshot terminal `prisma migrate dev` + `prisma db seed` di Neon DB & halaman awal React jalan di `localhost:5173`.
-- [ ] **Sprint 2:** Minimal 2 screenshot per anggota backend (1 positive case + 1 negative case / error validasi atau `$transaction` rollback).
-- [ ] **Sprint 3:** Screenshot tiap halaman React (`/`, `/periode/:id`, `/transaksi`, `/investasi`, `/saham/:kode`) saat terhubung ke API `localhost:4000`.
-- [ ] **Sprint 4:** Screenshot lengkap 3 skenario uji wajib (Alur Berhasil, Positive & Negative Cases, Konsistensi Dashboard sesuai seluruh data DB).
+## Aturan Penamaan File
+- **Postman Collection (`dokumentasi/postman/`):** `a<nomor>-<modul>.postman_collection.json`  
+  Contoh: `a4-saham-idx.postman_collection.json`, `a1-periode-master.postman_collection.json`
+- **Screenshot (`dokumentasi/sprint-X/`):** `a<nomor>-<fitur>-<keterangan>.png`  
+  Contoh: `a4-postman-saham-sync-simulasi.png`, `a5-dashboard-merah-menyala.png`
