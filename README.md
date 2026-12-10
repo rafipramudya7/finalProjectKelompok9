@@ -277,14 +277,74 @@ Untuk mengejar target selesai dalam **2 hari**, tim menggunakan strategi **Verti
 
 ## 6. Pembagian Sprint Padat (2 Hari — Hari Ini & Besok)
 
-Setiap akhir sprint, anggota **wajib mengambil screenshot hasil uji** dan menyimpannya ke folder `dokumentasi/sprint-X/` sebelum membuat Pull Request ke branch `dev`.
+Setiap akhir sprint, anggota **wajib mengumpulkan bukti hasil uji** sebelum membuat Pull Request ke branch `dev`:
+- **Tugas Backend:** Export **Postman Collection (`.json`)** ke `dokumentasi/postman/` dan simpan **screenshot hasil uji Postman** (positive + negative/rollback case) ke `dokumentasi/sprint-X/`.
+- **Tugas Frontend:** Simpan **screenshot halaman/komponen UI** yang sudah terhubung ke API ke `dokumentasi/sprint-X/`.
 
 | Sprint | Jadwal | Fokus Utama | Deliverable Rinci & Bukti Wajib (`dokumentasi/`) |
 |---|---|---|---|
 | **Sprint 1: Fondasi & Setup Neon DB** | **Hari 1 (Pagi–Siang)** | Kunci pondasi bersama agar 5 orang bisa jalan paralel | • **A1 (Lead):** Setup project `backend/` & `frontend/`, isi `.env` Neon DB, jalankan `npx prisma migrate dev` & `npx prisma db seed`, buat middleware global + route kosong + `Layout.tsx` + `contracts.ts` + salin `assets/sprites` ke `frontend/public/assets/sprites/`, push ke `dev`.<br>• **A2–A5:** `git pull origin dev`, buat `backend/.env` dengan link Neon DB dari Lead, jalankan `npx prisma generate`, cek `GET /api/health` & React `:5173`.<br>• **Bukti:** Screenshot terminal migrate+seed & halaman awal di `dokumentasi/sprint-1/`. |
-| **Sprint 2: Backend Core & Transaksi DB** | **Hari 1 (Sore–Malam)** | Semua endpoint Express + Zod + `$transaction` selesai & teruji | • **A1:** `/api/kategori`, `/api/tag`, `/api/periode/*` (auto-copy, edit alokasi tengah bulan, 5 status, `$transaction` Tutup Bulan → Celengan).<br>• **A2:** `/api/transaksi/*` (search/filter/sort/pagination, M:N tag, pemasukan dadakan, `$transaction` + alarm over-budget), `/api/notifikasi/*`, `/api/logs` (`?periodeId=`).<br>• **A3:** `/api/dompet/*` & `/api/investasi/*` (`$transaction` transfer, beli, jual kembali ke Celengan).<br>• **A4:** `yahooFinance.service.ts` & `/api/saham/*` (sync, histori 1 bulan, simulasi demo).<br>• **A5:** `/api/dashboard/summary` (agregasi global DB).<br>• **Bukti:** Screenshot Postman/Thunder Client (positive + negative/rollback case) ke `dokumentasi/sprint-2/`, lalu merge semua ke `dev`. |
-| **Sprint 3: Frontend Fitur & Integrasi API** | **Hari 2 (Pagi–Sore)** | Seluruh halaman React terhubung ke API nyata & gaya Warm Cream Pixel | • **A1:** `/periode` & `/periode/:id` (edit alokasi tengah bulan, stepper status, audit log per bulan).<br>• **A2:** `/transaksi`, `/transaksi/:id`, & `TransaksiModal.tsx` (`+ Catat Transaksi` Pengeluaran & Pemasukan Dadakan).<br>• **A3:** `/investasi` (transfer celengan, beli/jual ke Celengan, riwayat order, simulasi harga).<br>• **A4:** `SahamChart.tsx` (`stepAfter`) & `/saham/:kode`.<br>• **A5:** `/` Dashboard (Banner Merah Menyala, Kartu Saham geser + grafik sinkron, Diagram Lingkaran Alokasi, auto-polling 10s).<br>• **Bukti:** Screenshot tiap halaman berjalan ke `dokumentasi/sprint-3/`, lalu merge semua ke `dev`. |
-| **Sprint 4: Pengujian Rubrik, Screenshot & Gladi Demo** | **Hari 2 (Malam)** | Uji 3 skenario wajib, rapikan README & merge ke `main` | • **Semua Anggota:** Uji alur lengkap end-to-end (Positive Case, Negative Case + Rollback, Konsistensi Dashboard lintas halaman).<br>• **A5 + Semua:** Simpan screenshot final ke `dokumentasi/sprint-4/`, lengkapi tabel kontribusi di `README.md`, merge `dev → main`, dan bedah kode bersama 30 menit. |
+| **Sprint 2: Backend Core & Transaksi DB** | **Hari 1 (Sore–Malam)** | Semua endpoint Express + Zod + `$transaction` selesai & teruji | • **A1:** `/api/kategori`, `/api/tag`, `/api/periode/*` (auto-copy, edit alokasi tengah bulan, 5 status, `$transaction` Tutup Bulan → Celengan).<br>• **A2:** `/api/transaksi/*` (search/filter/sort/pagination, M:N tag, pemasukan dadakan, `$transaction` + alarm over-budget), `/api/notifikasi/*`, `/api/logs` (`?periodeId=`).<br>• **A3:** `/api/dompet/*` & `/api/investasi/*` (`$transaction` transfer, beli, jual kembali ke Celengan).<br>• **A4:** `yahooFinance.service.ts` & `/api/saham/*` (sync, histori 1 bulan, simulasi demo).<br>• **A5:** `/api/dashboard/summary` (agregasi global DB).<br>• **Bukti:** File Postman Collection (`.json`) di `dokumentasi/postman/` + screenshot uji Postman (positive + negative/rollback case) di `dokumentasi/sprint-2/`, lalu PR & merge ke `dev`. |
+| **Sprint 3: Frontend Fitur & Integrasi API** | **Hari 2 (Pagi–Sore)** | Seluruh halaman React terhubung ke API nyata & gaya Warm Cream Pixel | • **A1:** `/periode` & `/periode/:id` (edit alokasi tengah bulan, stepper status, audit log per bulan).<br>• **A2:** `/transaksi`, `/transaksi/:id`, & `TransaksiModal.tsx` (`+ Catat Transaksi` Pengeluaran & Pemasukan Dadakan).<br>• **A3:** `/investasi` (transfer celengan, beli/jual ke Celengan, riwayat order, simulasi harga).<br>• **A4:** `SahamChart.tsx` (`stepAfter`) & `/saham/:kode`.<br>• **A5:** `/` Dashboard (Banner Merah Menyala, Kartu Saham geser + grafik sinkron, Diagram Lingkaran Alokasi, auto-polling 10s).<br>• **Bukti:** Screenshot tiap halaman berjalan ke `dokumentasi/sprint-3/`, lalu PR & merge ke `dev`. |
+| **Sprint 4: Pengujian Rubrik, Screenshot & Gladi Demo** | **Hari 2 (Malam)** | Uji 3 skenario wajib, rapikan README & merge ke `main` | • **Semua Anggota:** Uji alur lengkap end-to-end (Positive Case, Negative Case + Rollback, Konsistensi Dashboard lintas halaman).<br>• **A5 + Semua:** Simpan screenshot final ke `dokumentasi/sprint-4/`, lengkapi tabel kontribusi di `README.md`, merge `dev → main` (khusus Lead), dan bedah kode bersama 30 menit. |
+
+### Alur Pengerjaan Issue & Git Workflow (Wajib untuk Semua Anggota)
+
+```mermaid
+flowchart LR
+    A["1. Buka Issue<br/>(GitHub Issues)"] --> B["2. Pull dev Terbaru<br/>& Pindah/Buat Branch"]
+    B --> C["3. Kerjakan Kode<br/>& Uji Lokal"]
+    C --> D["4. Simpan Bukti<br/>(Postman / Screenshot)"]
+    D --> E["5. Commit & Push<br/>ke Branch Sendiri"]
+    E --> F["6. Open PR<br/>feat/... → dev"]
+    F --> G["7. Review & Merge ke dev<br/>(Lead Merge dev → main)"]
+```
+
+Ikuti langkah berikut setiap kali mulai mengerjakan tugas/issue:
+
+1. **Buka Issue yang Di-assign:**
+   - Masuk ke tab **Issues** di GitHub (`https://github.com/rafipramudya7/finalProjectKelompok9/issues`).
+   - Buka issue yang ditugaskan kepadamu, lalu baca **daftar file yang harus dibuat/diubah**, **kontrak endpoint/UI**, **acuan dokumen `.md`**, dan **checklist** penyelesaiannya.
+2. **Sinkronkan `dev` Terbaru & Buat/Pindah ke Branch Masing-Masing:**
+   - **Dilarang keras** coding langsung di branch `main` atau `dev`.
+   - Selalu tarik update terbaru dari `dev` sebelum bekerja agar tidak tertinggal pondasi/perubahan teman lain:
+     ```bash
+     git fetch origin
+     git checkout dev
+     git pull origin dev
+     ```
+   - Buat branch baru per issue dengan format `feat/a<nomor>-issue-<no>-<singkat>` (atau gunakan/lanjutkan branch fitur masing-masing dan merge `dev` ke dalamnya):
+     ```bash
+     # Opsi A — Buat branch baru khusus untuk issue yang dikerjakan (disarankan):
+     git checkout -b feat/a2-issue-4-transaksi
+
+     # Opsi B — Melanjutkan branch fitur masing-masing yang sudah ada:
+     git checkout feat/a2-transaksi-overbudget
+     git merge dev
+     ```
+3. **Kerjakan Kode & Uji Lokal:**
+   - Edit **hanya file yang menjadi tanggung jawabmu** (lihat tabel Pembagian Tugas di atas) untuk menghindari merge conflict.
+   - Pastikan tidak ada error TypeScript (`npx tsc --noEmit`) dan jalankan test lokal di Postman (`http://localhost:4000`) atau browser (`http://localhost:5173`).
+4. **Simpan Bukti Dokumentasi Wajib (`dokumentasi/`):**
+   - **Tugas Backend:** Export Postman Collection (`.json`) ke `dokumentasi/postman/` + simpan screenshot uji Postman (positive case & negative/rollback case) ke `dokumentasi/sprint-X/`.
+   - **Tugas Frontend:** Simpan screenshot tampilan UI berjalan ke `dokumentasi/sprint-X/`.
+5. **Commit & Push ke Branch Masing-Masing:**
+   - Pastikan file `.env` tidak ikut ter-stage (`git status`).
+   - Commit dengan pesan yang jelas lalu push ke **branch milikmu sendiri** (jangan push ke `main` atau `dev`):
+     ```bash
+     git status
+     git add .
+     git commit -m "feat(transaksi): implementasi CRUD transaksi & alarm over-budget"
+     git push -u origin feat/a2-issue-4-transaksi
+     ```
+6. **Buat Pull Request (PR) ke Branch `dev`:**
+   - Buka repositori di GitHub → tab **Pull Requests** → klik **New pull request**.
+   - Atur **base: `dev`** ← **compare: `<branch-fitur-kamu>`** (**JANGAN** pilih base `main`).
+   - Tulis ringkasan perubahan, pastikan bukti di `dokumentasi/` sudah ikut ter-push, dan tulis **`Closes #<nomor-issue>`** di deskripsi PR agar issue otomatis tertutup saat PR di-merge.
+   - Minta review dari Lead (`rafipramudya7`) untuk merge ke `dev`.
+7. **Aturan Proteksi Branch `main` (Khusus Lead):**
+   - Branch **`main` diproteksi oleh GitHub Repository Ruleset**: **hanya Lead (`rafipramudya7` / Repository Admin)** yang diizinkan melakukan merge (`dev → main`) atau push ke `main`.
+   - Anggota lain hanya bekerja di branch fitur masing-masing dan melakukan PR ke **`dev`**.
 
 ---
 
