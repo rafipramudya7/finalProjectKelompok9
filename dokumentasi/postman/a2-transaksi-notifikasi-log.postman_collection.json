@@ -1,0 +1,586 @@
+{
+  "info": {
+    "name": "SakuSangu - A2 Transaksi, Notifikasi & Audit Log (Issue #4)",
+    "_postman_id": "a2-transaksi-notifikasi-log-sakusangu-2026",
+    "description": "Koleksi Postman lengkap Sprint 2 Anggota 2 untuk menguji CRUD Transaksi Keuangan (PENGELUARAN & PEMASUKAN_TAMBAHAN), Relasi M:N Tag, Search/Filter/Sort/Pagination, Alarm Over-Budget & Notifikasi, Audit Log Per Bulan (?periodeId=), serta Negative/Rollback Cases (400/404/409). Jalankan berurutan dari Folder 0 via Collection Runner atau satu per satu.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api", "type": "string" },
+    { "key": "periodeAktifId", "value": "", "type": "string" },
+    { "key": "periodeSelesaiId", "value": "", "type": "string" },
+    { "key": "alokasiId", "value": "", "type": "string" },
+    { "key": "alokasiOverBudgetId", "value": "", "type": "string" },
+    { "key": "kategoriId", "value": "", "type": "string" },
+    { "key": "tagId1", "value": "", "type": "string" },
+    { "key": "tagId2", "value": "", "type": "string" },
+    { "key": "transaksiPengeluaranId", "value": "", "type": "string" },
+    { "key": "transaksiPemasukanId", "value": "", "type": "string" },
+    { "key": "transaksiOverBudgetId", "value": "", "type": "string" },
+    { "key": "transaksiClosedId", "value": "", "type": "string" },
+    { "key": "notifikasiId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "0. Setup Referensi ID (Ambil dari DB Neon)",
+      "item": [
+        {
+          "name": "0.1 GET Daftar Periode (Set periodeAktifId & periodeSelesaiId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const aktif = json.data.find((p) => p.status === 'AKTIF');",
+                  "const selesai = json.data.find((p) => p.status === 'SELESAI_SURPLUS' || p.status === 'SELESAI_DEFISIT');",
+                  "pm.test('Periode AKTIF ditemukan', () => pm.expect(aktif).to.not.be.undefined);",
+                  "if (aktif) pm.collectionVariables.set('periodeAktifId', String(aktif.id));",
+                  "if (selesai) pm.collectionVariables.set('periodeSelesaiId', String(selesai.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/periode?limit=20"
+          }
+        },
+        {
+          "name": "0.2 GET Detail Periode AKTIF (Set alokasiId & kategoriId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const alokasiList = json.data.alokasi || [];",
+                  "pm.test('Periode aktif memiliki alokasi', () => pm.expect(alokasiList.length).to.be.at.least(1));",
+                  "const aman = alokasiList.find((a) => a.terpakai < a.batasAlokasi) || alokasiList[0];",
+                  "const untukOver = alokasiList.find((a) => a.kategori && a.kategori.nama.includes('Lainnya')) || alokasiList[alokasiList.length - 1];",
+                  "if (aman) {",
+                  "  pm.collectionVariables.set('alokasiId', String(aman.id));",
+                  "  pm.collectionVariables.set('kategoriId', String(aman.kategoriId));",
+                  "}",
+                  "if (untukOver) {",
+                  "  pm.collectionVariables.set('alokasiOverBudgetId', String(untukOver.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/periode/{{periodeAktifId}}"
+          }
+        },
+        {
+          "name": "0.3 GET Daftar Tag (Set tagId1 & tagId2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Minimal 2 tag tersedia', () => pm.expect(json.data.length).to.be.at.least(2));",
+                  "if (json.data[0]) pm.collectionVariables.set('tagId1', String(json.data[0].id));",
+                  "if (json.data[1]) pm.collectionVariables.set('tagId2', String(json.data[1].id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tag"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Transaksi Keuangan (Positive Case, M:N Tag, Search/Filter/Sort/Pagination)",
+      "item": [
+        {
+          "name": "1.1 POST Pengeluaran dengan 2 Tag M:N (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Success true & memiliki 2 tag M:N', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.tipe).to.eql('PENGELUARAN');",
+                  "  pm.expect(json.data.tags.length).to.eql(2);",
+                  "});",
+                  "pm.collectionVariables.set('transaksiPengeluaranId', String(json.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodeId\": {{periodeAktifId}},\n  \"tipe\": \"PENGELUARAN\",\n  \"alokasiId\": {{alokasiId}},\n  \"judul\": \"Kopi & Snack Belajar Postman\",\n  \"nominal\": 25000,\n  \"tanggal\": \"2026-12-10T10:30:00.000Z\",\n  \"catatan\": \"Uji positive case M:N tag Sprint 2\",\n  \"tagIds\": [{{tagId1}}, {{tagId2}}]\n}"
+            },
+            "url": "{{baseUrl}}/transaksi"
+          }
+        },
+        {
+          "name": "1.2 POST Pemasukan Dadakan / PEMASUKAN_TAMBAHAN (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Tipe PEMASUKAN_TAMBAHAN & alokasiId null', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.tipe).to.eql('PEMASUKAN_TAMBAHAN');",
+                  "  pm.expect(json.data.alokasiId).to.eql(null);",
+                  "  pm.expect(json.data.isOverBudget).to.eql(false);",
+                  "});",
+                  "pm.collectionVariables.set('transaksiPemasukanId', String(json.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodeId\": {{periodeAktifId}},\n  \"tipe\": \"PEMASUKAN_TAMBAHAN\",\n  \"judul\": \"Honor Asisten Praktikum Dadakan\",\n  \"nominal\": 150000,\n  \"tanggal\": \"2026-12-10T11:00:00.000Z\",\n  \"catatan\": \"Pemasukan tambahan uji Postman\",\n  \"tagIds\": [{{tagId1}}]\n}"
+            },
+            "url": "{{baseUrl}}/transaksi"
+          }
+        },
+        {
+          "name": "1.3 GET List Transaksi Search + Filter + Sort + Pagination (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Memiliki data array & pagination meta lengkap', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.meta).to.have.all.keys('page', 'limit', 'total', 'totalPages');",
+                  "  pm.expect(json.data.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transaksi?search=Postman&periodeId={{periodeAktifId}}&tipe=PENGELUARAN&kategoriId={{kategoriId}}&tagId={{tagId1}}&startDate=2026-12-01&endDate=2026-12-31&sortBy=nominal&order=desc&page=1&limit=5"
+          }
+        },
+        {
+          "name": "1.4 GET Detail Transaksi /:id (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Detail memuat periode, alokasi.kategori, dan tags[]', () => {",
+                  "  pm.expect(json.data.periode).to.be.an('object');",
+                  "  pm.expect(json.data.alokasi.kategori).to.be.an('object');",
+                  "  pm.expect(json.data.tags).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transaksi/{{transaksiPengeluaranId}}"
+          }
+        },
+        {
+          "name": "1.5 PUT Edit Transaksi Atomik (Ubah Nominal & Tag) (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Nominal dan tag berhasil diperbarui', () => {",
+                  "  pm.expect(json.data.nominal).to.eql(30000);",
+                  "  pm.expect(json.data.tags.length).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodeId\": {{periodeAktifId}},\n  \"tipe\": \"PENGELUARAN\",\n  \"alokasiId\": {{alokasiId}},\n  \"judul\": \"Kopi & Snack Belajar Postman (Revisi)\",\n  \"nominal\": 30000,\n  \"catatan\": \"Revisi nominal atomik\",\n  \"tagIds\": [{{tagId2}}]\n}"
+            },
+            "url": "{{baseUrl}}/transaksi/{{transaksiPengeluaranId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Alarm Over-Budget & Notifikasi",
+      "item": [
+        {
+          "name": "2.1 POST Pengeluaran Melebihi batasAlokasi (Trigger Alarm) (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('isOverBudget bernilai true', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.isOverBudget).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('transaksiOverBudgetId', String(json.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodeId\": {{periodeAktifId}},\n  \"tipe\": \"PENGELUARAN\",\n  \"alokasiId\": {{alokasiOverBudgetId}},\n  \"judul\": \"Uji Alarm Over-Budget Postman\",\n  \"nominal\": 250000,\n  \"catatan\": \"Sengaja melebihi batas alokasi untuk memicu Notifikasi\",\n  \"tagIds\": [{{tagId1}}]\n}"
+            },
+            "url": "{{baseUrl}}/transaksi"
+          }
+        },
+        {
+          "name": "2.2 GET Filter Transaksi Over-Budget (?overBudget=true) (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Semua hasil memiliki isOverBudget === true', () => {",
+                  "  pm.expect(json.data.length).to.be.at.least(1);",
+                  "  pm.expect(json.data.every((t) => t.isOverBudget === true)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transaksi?periodeId={{periodeAktifId}}&overBudget=true"
+          }
+        },
+        {
+          "name": "2.3 GET Daftar Notifikasi Over-Budget Unread (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Minimal 1 notifikasi belum dibaca muncul', () => {",
+                  "  pm.expect(json.data.length).to.be.at.least(1);",
+                  "  pm.expect(json.data[0].sudahDibaca).to.eql(false);",
+                  "});",
+                  "if (json.data[0]) pm.collectionVariables.set('notifikasiId', String(json.data[0].id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifikasi?unreadOnly=true&periodeId={{periodeAktifId}}"
+          }
+        },
+        {
+          "name": "2.4 PATCH Tandai Notifikasi Sudah Dibaca (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('sudahDibaca berubah menjadi true', () => {",
+                  "  pm.expect(json.data.sudahDibaca).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/notifikasi/{{notifikasiId}}/baca"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Negative Case & Rollback (400 / 404 / 409)",
+      "item": [
+        {
+          "name": "3.1 POST Input Tidak Valid — Nominal Negatif (400 VALIDATION_ERROR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Code VALIDATION_ERROR dengan detail field errors', () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(json.errors).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodeId\": {{periodeAktifId}},\n  \"tipe\": \"PENGELUARAN\",\n  \"judul\": \"\",\n  \"nominal\": -50000\n}"
+            },
+            "url": "{{baseUrl}}/transaksi"
+          }
+        },
+        {
+          "name": "3.2 POST Transaksi pada Periode SELESAI_SURPLUS (409 PERIOD_ALREADY_CLOSED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Ditolak karena periode sudah ditutup (Rollback)', () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('PERIOD_ALREADY_CLOSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodeId\": {{periodeSelesaiId}},\n  \"tipe\": \"PEMASUKAN_TAMBAHAN\",\n  \"judul\": \"Percobaan Input di Bulan Selesai\",\n  \"nominal\": 100000\n}"
+            },
+            "url": "{{baseUrl}}/transaksi"
+          }
+        },
+        {
+          "name": "3.3 GET Transaksi Milik Periode Selesai (Ambil transaksiClosedId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data[0]) pm.collectionVariables.set('transaksiClosedId', String(json.data[0].id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transaksi?periodeId={{periodeSelesaiId}}&limit=5"
+          }
+        },
+        {
+          "name": "3.4 DELETE Transaksi pada Periode SELESAI_SURPLUS (409 Rollback)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Penghapusan di periode selesai ditolak (data & terpakai tidak berubah)', () => {",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('PERIOD_ALREADY_CLOSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/transaksi/{{transaksiClosedId}}"
+          }
+        },
+        {
+          "name": "3.5 GET Detail Transaksi Tidak Ada (404 NOT_FOUND)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.expect(json.code).to.eql('NOT_FOUND');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transaksi/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Audit Log Per Bulan & Cleanup Transaksi Uji",
+      "item": [
+        {
+          "name": "4.1 GET Audit Log Per Bulan (?periodeId={{periodeAktifId}}) (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Mengembalikan log per bulan + pagination meta', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.data.length).to.be.at.least(1);",
+                  "  pm.expect(json.meta).to.have.all.keys('page', 'limit', 'total', 'totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/logs?periodeId={{periodeAktifId}}&page=1&limit=20"
+          }
+        },
+        {
+          "name": "4.2 GET Audit Log Filter Entitas (?entitas=TransaksiKeuangan) (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Semua log bertipe TransaksiKeuangan', () => {",
+                  "  pm.expect(json.data.every((l) => l.entitas === 'TransaksiKeuangan')).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/logs?entitas=TransaksiKeuangan&page=1&limit=10"
+          }
+        },
+        {
+          "name": "4.3 DELETE Hapus Transaksi Pengeluaran Uji (Kurangi terpakai Atomik) (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().success).to.eql(true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/transaksi/{{transaksiPengeluaranId}}"
+          }
+        },
+        {
+          "name": "4.4 DELETE Hapus Transaksi Pemasukan Uji (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().success).to.eql(true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/transaksi/{{transaksiPemasukanId}}"
+          }
+        },
+        {
+          "name": "4.5 DELETE Hapus Transaksi Over-Budget Uji (Kembalikan terpakai) (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().success).to.eql(true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/transaksi/{{transaksiOverBudgetId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
