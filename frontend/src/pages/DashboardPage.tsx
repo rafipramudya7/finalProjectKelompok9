@@ -1,32 +1,550 @@
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { HeroSceneSprite } from '../components/PixelIcons';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from 'recharts';
+import { apiFetch } from '../lib/api';
+import type { DashboardSummary, SahamHistoriPoint, StatusPeriode } from '../types/contracts';
+import { RedAlertBanner } from '../components/RedAlertBanner';
+import { AlokasiPieChart } from '../components/AlokasiPieChart';
+import { SahamCarouselCard } from '../components/SahamCarouselCard';
 
-export function DashboardPage() {
+const NAMA_BULAN = [
+  '',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+const LABEL_STATUS: Record<StatusPeriode, string> = {
+  DRAFT: 'Draft',
+  AKTIF: 'Aktif',
+  SELESAI_SURPLUS: 'Selesai (Surplus)',
+  SELESAI_DEFISIT: 'Selesai (Defisit)',
+  DIBATALKAN: 'Dibatalkan',
+};
+
+const formatRupiah = (nilai: number) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(nilai);
+
+export const DashboardPage: React.FC = () => {
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedStockIdx, setSelectedStockIdx] = useState<number>(0);
+  const [historiPoints, setHistoriPoints] = useState<Array<{ tanggal: string; harga: number }>>([]);
+  const [markingNotifId, setMarkingNotifId] = useState<number | null>(null);
+
+  const fetchDashboard = useCallback(async (isInitial = false) => {
+    if (isInitial) setLoading(true);
+    try {
+      const res = await apiFetch<DashboardSummary>('/dashboard/summary');
+      setSummary(res.data);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.message || 'Gagal memuat ringkasan dashboard.');
+    } finally {
+      if (isInitial) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboard(true);
+    const interval = setInterval(() => {
+      fetchDashboard(false);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [fetchDashboard]);
+
+  const portofolio = summary?.portofolioSahamAktif ?? [];
+  const activeStock =
+    portofolio.length > 0
+      ? portofolio[selectedStockIdx % portofolio.length]
+      : null;
+
+  const fallbackGrafik =
+    (activeStock &&
+      summary?.grafikSahamBulanIni.find((g) => g.kode === activeStock.kode)) ||
+    summary?.grafikSahamBulanIni[0] ||
+    null;
+
+  const selectedKode = activeStock?.kode || fallbackGrafik?.kode || null;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedKode) {
+      setHistoriPoints([]);
+      return;
+    }
+
+    apiFetch<SahamHistoriPoint[]>(
+      `/saham/${encodeURIComponent(selectedKode)}/histori?range=1mo`
+    )
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.data) && res.data.length > 0) {
+          setHistoriPoints(
+            res.data.map((pt) => ({
+              tanggal: pt.tanggal,
+              harga: pt.harga ?? pt.close,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHistoriPoints([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedKode]);
+
+  const handleTandaiDibaca = async (notifId: number) => {
+    setMarkingNotifId(notifId);
+    try {
+      await apiFetch(`/notifikasi/${notifId}/baca`, { method: 'PATCH' });
+      await fetchDashboard(false);
+    } catch {
+    } finally {
+      setMarkingNotifId(null);
+    }
+  };
+
+  if (loading && !summary) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-24 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
+        <div className="h-40 bg-[#FFFDF4] border border-[#EBD89B] rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-36 bg-white/80 border border-[#E7DCC6] rounded-2xl"
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="h-72 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
+          <div className="h-72 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !summary) {
+    return (
+      <div className="bg-white border border-red-300 rounded-2xl p-6 text-center max-w-lg mx-auto my-8">
+        <p className="text-base font-bold text-[#DC2626]">
+          Terjadi Kesalahan Memuat Dashboard
+        </p>
+        <p className="text-sm text-[#6B6257] mt-1">{error}</p>
+        <button
+          type="button"
+          onClick={() => fetchDashboard(true)}
+          className="mt-4 bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-sm px-4 py-2 rounded-xl transition"
+        >
+          Coba Muat Ulang
+        </button>
+      </div>
+    );
+  }
+
+  if (!summary) return null;
+
+  const chartPoints =
+    historiPoints.length > 0 ? historiPoints : fallbackGrafik?.points ?? [];
+  const activePersenPerubahan =
+    activeStock?.persenPerubahan ?? fallbackGrafik?.persenPerubahan ?? 0;
+  const activeNamaEmiten =
+    activeStock?.nama ?? fallbackGrafik?.nama ?? 'Belum ada saham';
+  const isChartRed = activePersenPerubahan < 0;
+  const chartStrokeColor = isChartRed ? '#DC2626' : '#16A34A';
+
   return (
-    <div className="rounded-2xl border border-[#EBD89B] bg-[#FFFDF4] p-8 shadow-sm">
-      <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
-        <div className="space-y-3">
-          <span className="inline-block rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-bold text-[#92400E]">
-            Halaman Anggota 5 — Dashboard Monitoring
-          </span>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
           <h1 className="text-2xl font-extrabold text-[#231F1A]">
-            Dashboard Monitoring SakuSangu
+            Dashboard Keuangan & Portofolio
           </h1>
-          <p className="max-w-xl text-sm text-[#6B6257]">
-            Pondasi frontend &amp; backend sudah siap. Anggota 5 akan melengkapi halaman ini dengan
-            Banner Merah Menyala, Kartu Saham IDX Geser, Pie Chart Alokasi, dan Auto-Polling 10 detik.
+          <p className="text-sm text-[#6B6257]">
+            Ringkasan sangu bulanan, celengan, dan pergerakan saham IDX
           </p>
-          <div className="pt-2">
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-[#6B6257] bg-white border border-[#E7DCC6] px-3 py-1.5 rounded-full self-start sm:self-auto">
+          <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-ping" />
+          <span>
+            Auto-Update 10s ·{' '}
+            <strong className="text-[#231F1A] tabular-nums">
+              {new Date(summary.lastUpdated).toLocaleTimeString('id-ID')}
+            </strong>
+          </span>
+        </div>
+      </div>
+
+      {error && (
+        <div className="bg-amber-50 border border-amber-300 text-amber-900 text-xs px-4 py-2.5 rounded-xl">
+          Peringatan sinkronisasi: {error} (menampilkan data terakhir)
+        </div>
+      )}
+
+      <RedAlertBanner
+        adaSahamMerah={summary.adaSahamMerah}
+        sahamMerahHariIni={summary.sahamMerahHariIni}
+      />
+
+      <div className="bg-[#FFFDF4] border border-[#EBD89B] rounded-2xl shadow-sm p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-3">
+            {summary.periodeAktif ? (
+              <>
+                <div className="inline-flex items-center gap-2 bg-[#F5B700]/20 text-[#231F1A] border border-[#EBD89B] px-3 py-1 rounded-full text-xs font-bold">
+                  <span>
+                    Periode Aktif: {NAMA_BULAN[summary.periodeAktif.bulan]}{' '}
+                    {summary.periodeAktif.tahun}
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#6B6257]">
+                    Sisa Sangu Bulan Ini
+                  </p>
+                  <p
+                    className={`text-3xl sm:text-4xl font-extrabold tabular-nums mt-1 ${
+                      summary.periodeAktif.sisaDana < 0
+                        ? 'text-[#DC2626]'
+                        : 'text-[#231F1A]'
+                    }`}
+                  >
+                    {formatRupiah(summary.periodeAktif.sisaDana)}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-xs bg-white border border-[#E7DCC6] px-3 py-1 rounded-xl text-[#231F1A] tabular-nums">
+                    Sangu Rutin:{' '}
+                    <strong>
+                      {formatRupiah(summary.periodeAktif.sanguBulanan)}
+                    </strong>
+                  </span>
+                  <span className="text-xs bg-[#DCFCE7] text-[#15803D] font-semibold px-3 py-1 rounded-xl tabular-nums">
+                    Pemasukan Dadakan: +
+                    {formatRupiah(summary.periodeAktif.totalPemasukanTambahan)}
+                  </span>
+                  <span className="text-xs bg-white border border-[#E7DCC6] px-3 py-1 rounded-xl text-[#6B6257] tabular-nums">
+                    Terpakai:{' '}
+                    <strong className="text-[#231F1A]">
+                      {formatRupiah(summary.periodeAktif.totalPengeluaran)}
+                    </strong>
+                  </span>
+                  <Link
+                    to={`/periode/${summary.periodeAktif.id}`}
+                    className="text-xs font-bold text-[#B45309] hover:underline ml-1"
+                  >
+                    Detail Periode →
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-base font-bold text-[#231F1A]">
+                  Belum Ada Periode Bulan Aktif
+                </p>
+                <p className="text-xs text-[#6B6257]">
+                  Buat atau aktifkan periode bulanan terlebih dahulu untuk mulai mencatat pengeluaran dan memantau alokasi anggaran.
+                </p>
+                <Link
+                  to="/periode"
+                  className="inline-flex items-center bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-xs px-4 py-2 rounded-xl transition"
+                >
+                  Kelola Periode Bulanan →
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <img
+            src="/assets/sprites/hero-celengan-scene.png"
+            alt="Ilustrasi SakuSangu"
+            className="w-40 sm:w-48 h-auto object-contain self-center md:self-auto shrink-0"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/assets/sprites/celengan-babi.jpg"
+                alt="Celengan"
+                className="w-8 h-8 rounded-lg object-cover border border-[#E7DCC6]"
+              />
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
+                Saldo Celengan
+              </span>
+            </div>
+            <p className="text-2xl font-extrabold text-[#231F1A] tabular-nums mt-2">
+              {formatRupiah(summary.dompet.saldoCelengan)}
+            </p>
+            <p className="text-xs text-[#6B6257] mt-1">
+              Tabungan akumulatif sisa tutup bulan & hasil jual saham
+            </p>
+          </div>
+
+          <div className="mt-4 pt-2.5 border-t border-[#E7DCC6]">
             <Link
-              to="/periode"
-              className="inline-flex items-center rounded-xl bg-[#F5B700] px-4 py-2 text-sm font-semibold text-[#231F1A] hover:bg-[#E5A800]"
+              to="/investasi"
+              className="text-xs font-semibold text-[#B45309] hover:underline"
             >
-              Kelola Periode &amp; Alokasi →
+              Transfer ke Investasi →
             </Link>
           </div>
         </div>
-        <HeroSceneSprite />
+
+        <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/assets/sprites/peti-harta.jpg"
+                alt="Saldo Investasi"
+                className="w-8 h-8 rounded-lg object-cover border border-[#E7DCC6]"
+              />
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#6B6257]">
+                Saldo Investasi
+              </span>
+            </div>
+            <p className="text-2xl font-extrabold text-[#16A34A] tabular-nums mt-2">
+              {formatRupiah(summary.dompet.saldoInvestasi)}
+            </p>
+            <p className="text-xs text-[#6B6257] mt-1">
+              Dana siap pakai untuk membeli lot saham IDX
+            </p>
+          </div>
+
+          <div className="mt-4 pt-2.5 border-t border-[#E7DCC6]">
+            <Link
+              to="/investasi"
+              className="inline-flex items-center justify-center w-full bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-xs py-2 rounded-xl transition"
+            >
+              + Beli / Jual Saham
+            </Link>
+          </div>
+        </div>
+
+        <SahamCarouselCard
+          portofolio={summary.portofolioSahamAktif}
+          totalNilaiPortofolio={summary.dompet.totalNilaiPortofolio}
+          selectedIndex={selectedStockIdx}
+          onChangeIndex={setSelectedStockIdx}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <AlokasiPieChart
+          alokasiProgress={summary.periodeAktif?.alokasiProgress ?? []}
+        />
+
+        <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 className="text-base font-bold text-[#231F1A]">
+                Indeks & Pergerakan Saham Bulan Ini
+              </h3>
+              <p className="text-xs text-[#6B6257]">
+                {selectedKode
+                  ? `${selectedKode} — ${activeNamaEmiten}`
+                  : 'Belum ada emiten saham terpilih'}
+              </p>
+            </div>
+
+            {selectedKode && (
+              <div className="flex items-center gap-2">
+                {portofolio.length > 1 && (
+                  <select
+                    value={selectedStockIdx % portofolio.length}
+                    onChange={(e) => setSelectedStockIdx(Number(e.target.value))}
+                    aria-label="Pilih saham portofolio"
+                    className="text-xs bg-[#FAF5E8] border border-[#E7DCC6] rounded-lg px-2 py-1 text-[#231F1A] font-semibold"
+                  >
+                    {portofolio.map((item, idx) => (
+                      <option key={item.sahamId} value={idx}>
+                        {item.kode.replace('.JK', '')}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <span
+                  className={`text-xs font-bold px-2.5 py-1 rounded-full tabular-nums ${
+                    isChartRed
+                      ? 'bg-[#FEE2E2] text-[#DC2626]'
+                      : 'bg-[#DCFCE7] text-[#15803D]'
+                  }`}
+                >
+                  {activePersenPerubahan >= 0 ? '+' : ''}
+                  {activePersenPerubahan.toFixed(2)}%
+                </span>
+              </div>
+            )}
+          </div>
+
+          {chartPoints.length > 0 ? (
+            <div className="h-[220px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartPoints}>
+                  <defs>
+                    <linearGradient id="sahamGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop
+                        offset="5%"
+                        stopColor={chartStrokeColor}
+                        stopOpacity={0.25}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor={chartStrokeColor}
+                        stopOpacity={0.0}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EFE7D6" />
+                  <XAxis
+                    dataKey="tanggal"
+                    tick={{ fontSize: 11, fill: '#6B6257' }}
+                    tickFormatter={(val: string) => val.slice(5)}
+                  />
+                  <YAxis
+                    domain={['auto', 'auto']}
+                    tick={{ fontSize: 11, fill: '#6B6257' }}
+                    width={60}
+                  />
+                  <Tooltip
+                    formatter={(val: number) => [formatRupiah(val), 'Harga']}
+                    contentStyle={{
+                      backgroundColor: '#FFFDF4',
+                      borderColor: '#E7DCC6',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Area
+                    type="stepAfter"
+                    dataKey="harga"
+                    stroke={chartStrokeColor}
+                    strokeWidth={2.5}
+                    fill="url(#sahamGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-[220px] flex items-center justify-center text-xs text-[#6B6257]">
+              Data historis saham 1 bulan belum tersedia.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-bold text-[#231F1A]">
+              Alarm Over-Budget Belum Dibaca
+            </h3>
+            <span className="text-xs font-bold bg-[#FEE2E2] text-[#DC2626] px-2.5 py-0.5 rounded-full tabular-nums">
+              {summary.notifikasiOverBudgetBelumDibaca.length} Alarm
+            </span>
+          </div>
+
+          {summary.notifikasiOverBudgetBelumDibaca.length === 0 ? (
+            <div className="p-4 rounded-xl bg-[#DCFCE7]/50 border border-[#DCFCE7] text-xs text-[#15803D]">
+              Aman! Tidak ada pengeluaran yang melebihi batas alokasi anggaran.
+            </div>
+          ) : (
+            <ul className="space-y-2.5 max-h-[210px] overflow-y-auto">
+              {summary.notifikasiOverBudgetBelumDibaca.map((notif) => (
+                <li
+                  key={notif.id}
+                  className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start justify-between gap-3"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-[#DC2626]">
+                      {notif.pesan}
+                    </p>
+                    <p className="text-[11px] text-[#6B6257] mt-0.5">
+                      {new Date(notif.createdAt).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTandaiDibaca(notif.id)}
+                    disabled={markingNotifId === notif.id}
+                    className="text-[11px] font-semibold bg-white border border-red-200 text-[#DC2626] hover:bg-red-100 disabled:opacity-50 px-2.5 py-1 rounded-lg shrink-0 transition"
+                  >
+                    {markingNotifId === notif.id ? '...' : 'Tandai Dibaca'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-bold text-[#231F1A]">
+              Rekap Periode Bulanan per Status
+            </h3>
+            <Link
+              to="/periode"
+              className="text-xs font-semibold text-[#B45309] hover:underline"
+            >
+              Semua Periode →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {summary.rekapPeriodePerStatus.map((item) => (
+              <div
+                key={item.status}
+                className="p-3 rounded-xl bg-[#FAF5E8] border border-[#E7DCC6]"
+              >
+                <p className="text-[11px] font-medium text-[#6B6257]">
+                  {LABEL_STATUS[item.status]}
+                </p>
+                <p className="text-xl font-extrabold text-[#231F1A] tabular-nums mt-0.5">
+                  {item.jumlah}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
-}
+};
+
+export default DashboardPage;
