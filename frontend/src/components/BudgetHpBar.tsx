@@ -9,34 +9,33 @@ export function BudgetHpBar({ persen }: BudgetHpBarProps) {
 
   const warnaSegmen =
     clampedPersen > 100
-      ? 'bg-[#DC2626]'
+      ? 'bg-[#EF4444]'
       : clampedPersen >= 80
-        ? 'bg-[#F59E0B]'
+        ? 'bg-[#EAB308]'
         : clampedPersen >= 50
-          ? 'bg-[#16A34A]'
+          ? 'bg-[#22C55E]'
           : 'bg-[#84CC16]';
+
+  const warnaTeks =
+    clampedPersen > 100
+      ? 'text-[#DC2626]'
+      : clampedPersen >= 80
+        ? 'text-[#B45309]'
+        : 'text-[#15803D]';
 
   return (
     <div className="flex items-center gap-3">
-      <div className="flex flex-1 gap-1 rounded-lg border border-[#E7DCC6] bg-[#F3EAD8] p-1">
+      <div className="flex flex-1 gap-[2px] rounded border border-[#6B4C35] bg-[#F3EAD8] p-[2px]">
         {Array.from({ length: totalSegmen }).map((_, idx) => (
           <span
             key={idx}
-            className={`h-3 flex-1 rounded-[2px] transition-colors ${
-              idx < terisi ? warnaSegmen : 'bg-[#E7DCC6]/60'
+            className={`h-2.5 flex-1 rounded-[1px] transition-colors ${
+              idx < terisi ? warnaSegmen : 'bg-[#EFE6D5]'
             }`}
           />
         ))}
       </div>
-      <span
-        className={`w-14 text-right text-sm font-bold tabular-nums ${
-          clampedPersen > 100
-            ? 'text-[#DC2626]'
-            : clampedPersen >= 80
-              ? 'text-[#B45309]'
-              : 'text-[#15803D]'
-        }`}
-      >
+      <span className={`w-12 text-right text-xs font-extrabold tabular-nums ${warnaTeks}`}>
         {Math.round(clampedPersen)}%
       </span>
     </div>
