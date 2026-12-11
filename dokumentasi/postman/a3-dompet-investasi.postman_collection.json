@@ -1,0 +1,475 @@
+{
+  "info": {
+    "name": "SakuSangu - A3 Dompet Celengan & Investasi Saham IDX (Issue #5)",
+    "_postman_id": "a3-dompet-investasi-sakusangu-2026",
+    "description": "Koleksi Postman lengkap Sprint 2 Anggota 3 untuk menguji GET /api/dompet, POST /api/dompet/transfer ($transaction), GET /api/investasi/portofolio, POST /api/investasi/beli ($transaction), POST /api/investasi/jual ($transaction ke CELENGAN/SALDO_INVESTASI), dan GET /api/investasi/transaksi beserta Positive Cases, Negative Cases (400/404), dan verifikasi Rollback.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api",
+      "type": "string"
+    },
+    {
+      "key": "sahamId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "saldoCelenganSetelahTransfer",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "saldoInvestasiSetelahTransfer",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "lotAwalBbca",
+      "value": "0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Dompet Celengan & Saldo Investasi",
+      "item": [
+        {
+          "name": "1.1 GET Dompet Tabungan (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format DompetTabungan valid (id = 1)', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.id).to.eql(1);",
+                  "  pm.expect(json.data.saldoCelengan).to.be.a('number');",
+                  "  pm.expect(json.data.saldoInvestasi).to.be.a('number');",
+                  "  pm.expect(json.data.updatedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dompet"
+          }
+        },
+        {
+          "name": "1.2 POST Transfer Celengan -> Investasi (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Transfer CELENGAN_KE_INVESTASI berhasil', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.transfer.arah).to.eql('CELENGAN_KE_INVESTASI');",
+                  "  pm.expect(json.data.transfer.nominal).to.eql(500000);",
+                  "});",
+                  "pm.collectionVariables.set('saldoCelenganSetelahTransfer', String(json.data.saldoCelengan));",
+                  "pm.collectionVariables.set('saldoInvestasiSetelahTransfer', String(json.data.saldoInvestasi));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"arah\": \"CELENGAN_KE_INVESTASI\",\n  \"nominal\": 500000\n}"
+            },
+            "url": "{{baseUrl}}/dompet/transfer"
+          }
+        },
+        {
+          "name": "1.3 POST Transfer Melebihi Saldo Celengan (Negative 400 + Rollback)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 INSUFFICIENT_BALANCE', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('INSUFFICIENT_BALANCE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"arah\": \"CELENGAN_KE_INVESTASI\",\n  \"nominal\": 999999999\n}"
+            },
+            "url": "{{baseUrl}}/dompet/transfer"
+          }
+        },
+        {
+          "name": "1.4 POST Transfer Nominal Negatif (Negative 400 VALIDATION_ERROR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 VALIDATION_ERROR', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"arah\": \"CELENGAN_KE_INVESTASI\",\n  \"nominal\": -50000\n}"
+            },
+            "url": "{{baseUrl}}/dompet/transfer"
+          }
+        },
+        {
+          "name": "1.5 GET Dompet Verifikasi Rollback Tetap Utuh (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Saldo tetap utuh pasca negative case (rollback berhasil)', () => {",
+                  "  pm.expect(json.data.saldoCelengan).to.eql(Number(pm.collectionVariables.get('saldoCelenganSetelahTransfer')));",
+                  "  pm.expect(json.data.saldoInvestasi).to.eql(Number(pm.collectionVariables.get('saldoInvestasiSetelahTransfer')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dompet"
+          }
+        },
+        {
+          "name": "1.6 POST Transfer Investasi -> Celengan (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Transfer INVESTASI_KE_CELENGAN berhasil', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.transfer.arah).to.eql('INVESTASI_KE_CELENGAN');",
+                  "  pm.expect(json.data.transfer.nominal).to.eql(100000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"arah\": \"INVESTASI_KE_CELENGAN\",\n  \"nominal\": 100000\n}"
+            },
+            "url": "{{baseUrl}}/dompet/transfer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Portofolio & Order Beli/Jual Saham IDX",
+      "item": [
+        {
+          "name": "2.1 GET Portofolio Saham (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Daftar portofolio & field kalkulasi lengkap', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  if (json.data.length > 0) {",
+                  "    const first = json.data[0];",
+                  "    pm.expect(first.jumlahLot).to.be.above(0);",
+                  "    pm.expect(first.nilaiPasar).to.be.a('number');",
+                  "    pm.expect(first.modalAwal).to.be.a('number');",
+                  "    pm.expect(first.profitLossRp).to.be.a('number');",
+                  "    pm.expect(first.profitLossPersen).to.be.a('number');",
+                  "    pm.expect(first.isMerah).to.be.a('boolean');",
+                  "  }",
+                  "});",
+                  "const bbca = json.data.find((p) => p.saham && p.saham.kode === 'BBCA.JK') || json.data[0];",
+                  "if (bbca) {",
+                  "  pm.collectionVariables.set('sahamId', String(bbca.sahamId));",
+                  "  pm.collectionVariables.set('lotAwalBbca', String(bbca.jumlahLot));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/investasi/portofolio"
+          }
+        },
+        {
+          "name": "2.2 POST Beli Saham BBCA.JK 1 Lot (Positive 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Order beli saham & weighted average berhasil', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.transaksi.tipe).to.eql('BELI');",
+                  "  pm.expect(json.data.transaksi.tujuanDana).to.eql('SALDO_INVESTASI');",
+                  "  pm.expect(json.data.transaksi.jumlahLot).to.eql(1);",
+                  "  pm.expect(json.data.portofolio.jumlahLot).to.eql(Number(pm.collectionVariables.get('lotAwalBbca')) + 1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sahamId\": {{sahamId}},\n  \"jumlahLot\": 1\n}"
+            },
+            "url": "{{baseUrl}}/investasi/beli"
+          }
+        },
+        {
+          "name": "2.3 POST Beli Saham Melebihi Saldo Investasi (Negative 400 + Rollback)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 INSUFFICIENT_BALANCE', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('INSUFFICIENT_BALANCE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sahamId\": {{sahamId}},\n  \"jumlahLot\": 9999\n}"
+            },
+            "url": "{{baseUrl}}/investasi/beli"
+          }
+        },
+        {
+          "name": "2.4 POST Beli Saham Validasi Lot 0 (Negative 400 VALIDATION_ERROR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 VALIDATION_ERROR', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sahamId\": {{sahamId}},\n  \"jumlahLot\": 0\n}"
+            },
+            "url": "{{baseUrl}}/investasi/beli"
+          }
+        },
+        {
+          "name": "2.5 POST Jual Saham Melebihi Lot Dimiliki (Negative 400 + Rollback)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 INSUFFICIENT_LOT', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('INSUFFICIENT_LOT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sahamId\": {{sahamId}},\n  \"jumlahLot\": 9999,\n  \"tujuanDana\": \"CELENGAN\"\n}"
+            },
+            "url": "{{baseUrl}}/investasi/jual"
+          }
+        },
+        {
+          "name": "2.6 POST Jual Saham BBCA.JK 1 Lot ke CELENGAN (Positive 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Order jual kembali ke CELENGAN berhasil & lot berkurang', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.transaksi.tipe).to.eql('JUAL');",
+                  "  pm.expect(json.data.transaksi.tujuanDana).to.eql('CELENGAN');",
+                  "  pm.expect(json.data.portofolio.jumlahLot).to.eql(Number(pm.collectionVariables.get('lotAwalBbca')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sahamId\": {{sahamId}},\n  \"jumlahLot\": 1,\n  \"tujuanDana\": \"CELENGAN\"\n}"
+            },
+            "url": "{{baseUrl}}/investasi/jual"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Riwayat Transaksi Saham",
+      "item": [
+        {
+          "name": "3.1 GET Riwayat Transaksi Saham + Pagination (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Data array & meta pagination valid', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.meta.page).to.eql(1);",
+                  "  pm.expect(json.meta.limit).to.eql(10);",
+                  "  pm.expect(json.meta.total).to.be.a('number');",
+                  "  pm.expect(json.meta.totalPages).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/investasi/transaksi?page=1&limit=10"
+          }
+        },
+        {
+          "name": "3.2 GET Riwayat Transaksi Filter tipe=JUAL & sahamId (Positive 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Semua hasil sesuai filter JUAL & sahamId', () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  json.data.forEach((tx) => {",
+                  "    pm.expect(tx.tipe).to.eql('JUAL');",
+                  "    pm.expect(tx.sahamId).to.eql(Number(pm.collectionVariables.get('sahamId')));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/investasi/transaksi?tipe=JUAL&sahamId={{sahamId}}&page=1&limit=5"
+          }
+        },
+        {
+          "name": "3.3 GET Riwayat Transaksi Filter Tipe Tidak Valid (Negative 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 VALIDATION_ERROR', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(false);",
+                  "  pm.expect(json.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/investasi/transaksi?tipe=INVALID"
+          }
+        }
+      ]
+    }
+  ]
+}
