@@ -1,0 +1,88 @@
+{
+  "info": {
+    "_postman_id": "a4-saham-idx-2026",
+    "name": "SakuSangu - A4 Saham IDX",
+    "description": "Lima endpoint integrasi Yahoo Finance, cache PostgreSQL, histori satu bulan, dan simulasi harga demo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET Daftar Saham",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/saham?search=BBCA",
+          "host": ["{{baseUrl}}"],
+          "path": ["saham"],
+          "query": [{ "key": "search", "value": "BBCA" }]
+        }
+      }
+    },
+    {
+      "name": "POST Tambah Saham",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kode\": \"{{kodeBaru}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/saham",
+          "host": ["{{baseUrl}}"],
+          "path": ["saham"]
+        }
+      }
+    },
+    {
+      "name": "POST Sinkronisasi Harga (force)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/saham/sync?force=true",
+          "host": ["{{baseUrl}}"],
+          "path": ["saham", "sync"],
+          "query": [{ "key": "force", "value": "true" }]
+        }
+      }
+    },
+    {
+      "name": "GET Histori Harga 1 Bulan",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/saham/{{kode}}/histori?range=1mo",
+          "host": ["{{baseUrl}}"],
+          "path": ["saham", "{{kode}}", "histori"],
+          "query": [{ "key": "range", "value": "1mo" }]
+        }
+      }
+    },
+    {
+      "name": "POST Simulasi Harga Demo",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"persenPerubahan\": -3.5\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/saham/{{kode}}/simulasi",
+          "host": ["{{baseUrl}}"],
+          "path": ["saham", "{{kode}}", "simulasi"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "kode", "value": "BBRI.JK" },
+    { "key": "kodeBaru", "value": "ACES" }
+  ]
+}
