@@ -9,3 +9,95 @@
     color: #231F1A;
   }
 }
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@layer components {
+  .pixel-card {
+    background-color: #FFFFFF;
+    border: 2px solid #4A2B18;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 0 2px #F7EFE0,
+      3px 3px 0 #4A2B18,
+      5px 5px 0 rgba(216, 197, 160, 0.7);
+  }
+
+  .pixel-card-ivory {
+    background-color: #FFFDF6;
+    border: 2px solid #4A2B18;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 0 2px #F5E8C8,
+      3px 3px 0 #4A2B18,
+      5px 5px 0 rgba(223, 196, 132, 0.65);
+  }
+
+  .pixel-btn-gold {
+    background-color: #F7C948;
+    color: #231F1A;
+    border: 2px solid #4A2B18;
+    border-radius: 6px;
+    font-weight: 700;
+    box-shadow:
+      inset 0 2px 0 #FFE896,
+      inset 0 -3px 0 #D49415,
+      2px 2px 0 #4A2B18;
+    transition: background-color 140ms ease, transform 90ms ease, box-shadow 90ms ease;
+  }
+
+  .pixel-btn-gold:hover:not(:disabled) {
+    background-color: #F5B700;
+  }
+
+  .pixel-btn-gold:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow:
+      inset 0 2px 0 #FFE896,
+      inset 0 -1px 0 #D49415,
+      1px 1px 0 #4A2B18;
+  }
+
+  .pixel-btn-subtle {
+    background-color: #FFFFFF;
+    color: #231F1A;
+    border: 2px solid #C9B28A;
+    border-radius: 6px;
+    font-weight: 600;
+    box-shadow: 2px 2px 0 #E5D7BC;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+  }
+
+  .pixel-btn-subtle:hover:not(:disabled) {
+    background-color: #FFFDF4;
+    border-color: #4A2B18;
+  }
+
+  .pixel-btn-subtle:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 #E5D7BC;
+  }
+
+  .pixel-step-active {
+    background-color: #52D17A;
+    color: #103A1E;
+    border: 2px solid #2A5C38;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 2px 0 #8CF0AA,
+      inset 0 -3px 0 #2FA655,
+      0 2px 0 #2A5C38;
+  }
+
+  .animate-float-slow {
+    animation: floatSlow 4.5s ease-in-out infinite;
+  }
+}

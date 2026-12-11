@@ -1,8 +1,21 @@
-import { ArrowLeft, CheckCircle2, History, Lock, Play, Plus, Save, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  History,
+  Lock,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Save,
+  XCircle,
+} from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { BudgetHpBar } from '../components/BudgetHpBar';
-import { AlarmMerahSprite, CelenganSprite } from '../components/PixelIcons';
+import { KategoriPixelIcon, PixelPiggyLogo } from '../components/PixelIcons';
 import {
   ApiClientError,
   apiFetch,
@@ -10,7 +23,13 @@ import {
   formatRupiah,
   formatTanggalWaktu,
 } from '../lib/api';
-import { Kategori, LogAktivitasItem, PeriodeDetailData, StatusPeriode } from '../types/contracts';
+import {
+  Kategori,
+  LogAktivitasItem,
+  PaginationMeta,
+  PeriodeDetailData,
+  StatusPeriode,
+} from '../types/contracts';
 
 interface EditableAlokasiRow {
   kategoriId: number;
@@ -28,27 +47,61 @@ const STATUS_STYLE: Record<StatusPeriode, string> = {
   DIBATALKAN: 'bg-stone-100 text-stone-600 border-stone-300',
 };
 
+type LogEntitasFilter = '' | 'PeriodeBulanan' | 'TransaksiKeuangan';
+
 export function PeriodeDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const initialMsg = (location.state as { createdMessage?: string } | null)?.createdMessage || null;
 
   const [detail, setDetail] = useState<PeriodeDetailData | null>(null);
   const [logs, setLogs] = useState<LogAktivitasItem[]>([]);
+  const [logMeta, setLogMeta] = useState<PaginationMeta | null>(null);
+  const [logFilter, setLogFilter] = useState<LogEntitasFilter>('');
+  const [logPage, setLogPage] = useState(1);
+  const [logsLoading, setLogsLoading] = useState(false);
+
   const [allKategori, setAllKategori] = useState<Kategori[]>([]);
   const [rows, setRows] = useState<EditableAlokasiRow[]>([]);
   const [selectedNewKatId, setSelectedNewKatId] = useState<string>('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(initialMsg);
   const [actionError, setActionError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
 
+  const [showEditMeta, setShowEditMeta] = useState(false);
   const [editSangu, setEditSangu] = useState<string>('');
   const [editCatatan, setEditCatatan] = useState<string>('');
   const [savingPeriode, setSavingPeriode] = useState(false);
   const [savingAlokasi, setSavingAlokasi] = useState(false);
   const [processingStatus, setProcessingStatus] = useState(false);
   const [confirmTutupBulan, setConfirmTutupBulan] = useState(false);
+
+  const fetchLogsForPeriode = useCallback(
+    async (periodeId: string, fallbackLogs: LogAktivitasItem[]) => {
+      setLogsLoading(true);
+      try {
+        const params = new URLSearchParams({
+          periodeId,
+          page: String(logPage),
+          limit: '10',
+        });
+        if (logFilter) params.set('entitas', logFilter);
+
+        const logRes = await apiFetch<LogAktivitasItem[]>(`/logs?${params.toString()}`);
+        setLogs(logRes.data);
+        setLogMeta(logRes.meta ?? null);
+      } catch {
+        setLogs(fallbackLogs);
+        setLogMeta(null);
+      } finally {
+        setLogsLoading(false);
+      }
+    },
+    [logPage, logFilter]
+  );
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -75,19 +128,13 @@ export function PeriodeDetailPage() {
         }))
       );
 
-      // Coba endpoint /api/logs?periodeId=:id (Anggota 2); jika belum siap (501), gunakan logs dari detail periode
-      try {
-        const logRes = await apiFetch<LogAktivitasItem[]>(`/logs?periodeId=${id}`);
-        setLogs(logRes.data);
-      } catch {
-        setLogs(d.logs || []);
-      }
+      await fetchLogsForPeriode(id, d.logs || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat detail periode');
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, fetchLogsForPeriode]);
 
   useEffect(() => {
     void loadData();
@@ -134,6 +181,7 @@ export function PeriodeDetailPage() {
         }),
       });
       setActionMsg(res.message);
+      setShowEditMeta(false);
       await loadData();
     } catch (err) {
       handleErrorFeedback(err);
@@ -204,36 +252,48 @@ export function PeriodeDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="h-44 animate-pulse rounded-2xl border border-[#E7DCC6] bg-[#EFE6D5]" />
-        <div className="h-72 animate-pulse rounded-2xl border border-[#E7DCC6] bg-[#EFE6D5]" />
+      <div className="space-y-5">
+        <div className="h-52 animate-pulse rounded-lg border-2 border-[#D4BC8E] bg-[#EFE6D5]" />
+        <div className="h-72 animate-pulse rounded-lg border-2 border-[#D4BC8E] bg-[#EFE6D5]" />
+        <div className="h-44 animate-pulse rounded-lg border-2 border-[#D4BC8E] bg-[#EFE6D5]" />
       </div>
     );
   }
 
   if (error || !detail) {
     return (
-      <div className="space-y-4 rounded-2xl border border-red-300 bg-[#FEE2E2] p-6 text-[#991B1B]">
+      <div className="space-y-4 rounded-lg border-2 border-red-400 bg-[#FEE2E2] p-6 text-[#991B1B]">
         <p className="font-bold">{error || 'Periode tidak ditemukan'}</p>
-        <Link to="/periode" className="inline-flex items-center gap-1 text-sm font-semibold underline">
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Periode
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/periode" className="inline-flex items-center gap-1 text-sm font-semibold underline">
+            <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Periode
+          </Link>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="pixel-btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#DC2626]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Coba Lagi</span>
+          </button>
+        </div>
       </div>
     );
   }
 
   const danaTersedia = detail.summary.danaTersedia;
   const alokasiOverAvailable = totalAlokasiDraft > danaTersedia;
+  const sisaBelumDialokasikan = danaTersedia - totalAlokasiDraft;
   const persenDialokasikan =
-    danaTersedia > 0 ? Math.min(100, Math.round((totalAlokasiDraft / danaTersedia) * 100)) : 0;
+    danaTersedia > 0 ? Math.round((totalAlokasiDraft / danaTersedia) * 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Breadcrumb */}
       <div className="flex items-center justify-between">
         <Link
           to="/periode"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6B6257] hover:text-[#231F1A]"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6B6257] hover:text-[#231F1A]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Kembali ke Daftar Periode</span>
@@ -242,13 +302,13 @@ export function PeriodeDetailPage() {
 
       {/* Feedback Alerts */}
       {actionMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-green-300 bg-[#DCFCE7] px-4 py-3 text-sm font-medium text-[#15803D]">
+        <div className="flex items-center gap-2 rounded-lg border-2 border-green-500 bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
           <span>{actionMsg}</span>
         </div>
       )}
       {actionError && (
-        <div className="rounded-xl border border-red-300 bg-[#FEE2E2] p-4 text-sm text-[#991B1B]">
+        <div className="rounded-lg border-2 border-red-400 bg-[#FEE2E2] p-4 text-sm text-[#991B1B]">
           <p className="font-bold">{actionError}</p>
           {fieldErrors.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-xs">
@@ -260,34 +320,45 @@ export function PeriodeDetailPage() {
         </div>
       )}
 
-      {/* Header Ivory Card + Stepper 5 Status */}
-      <section className="rounded-2xl border border-[#EBD89B] bg-[#FFFDF4] p-6 shadow-sm">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      {/* Card 1 — Header Ivory Card + Stepper 5 Status */}
+      <section className="pixel-card-ivory p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-extrabold text-[#231F1A]">
                 {formatNamaBulan(detail.bulan, detail.tahun)}
               </h1>
               <span
-                className={`rounded-full border px-3 py-1 text-xs font-bold ${STATUS_STYLE[detail.status]}`}
+                className={`rounded border px-2 py-0.5 text-[11px] font-extrabold ${STATUS_STYLE[detail.status]}`}
               >
                 {detail.status}
               </span>
             </div>
-            <p className="mt-1 text-sm text-[#6B6257]">
-              {detail.catatan || 'Kelola pembagian alokasi kategori dan status siklus bulanan.'}
-            </p>
+            {detail.catatan && (
+              <p className="mt-0.5 text-xs text-[#6B6257]">{detail.catatan}</p>
+            )}
           </div>
 
           {/* Dynamic Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5">
+            {isEditable && (
+              <button
+                type="button"
+                onClick={() => setShowEditMeta((prev) => !prev)}
+                className="pixel-btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              >
+                <Pencil className="h-3.5 w-3.5 text-[#B45309]" />
+                <span>{showEditMeta ? 'Tutup Edit Sangu' : 'Edit Sangu'}</span>
+              </button>
+            )}
+
             {detail.status === 'DRAFT' && (
               <>
                 <button
                   type="button"
                   disabled={processingStatus}
                   onClick={() => void handleStatusAction('aktifkan')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#16A34A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#15803D] disabled:opacity-50"
+                  className="pixel-step-active inline-flex items-center gap-2 px-4 py-1.5 text-sm font-bold disabled:opacity-50"
                 >
                   <Play className="h-4 w-4" />
                   <span>Aktifkan Periode</span>
@@ -296,7 +367,7 @@ export function PeriodeDetailPage() {
                   type="button"
                   disabled={processingStatus}
                   onClick={() => void handleStatusAction('batalkan')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#DC2626] hover:bg-red-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#DC2626] bg-white px-3.5 py-1.5 text-sm font-bold text-[#DC2626] hover:bg-red-50 disabled:opacity-50"
                 >
                   <XCircle className="h-4 w-4" />
                   <span>Batalkan</span>
@@ -308,16 +379,16 @@ export function PeriodeDetailPage() {
               <button
                 type="button"
                 onClick={() => setConfirmTutupBulan(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D99B00] bg-[#F5B700] px-4 py-2.5 text-sm font-bold text-[#231F1A] shadow-sm hover:bg-[#E5A800]"
+                className="pixel-btn-gold inline-flex items-center gap-2 px-4 py-1.5 text-sm"
               >
-                <CelenganSprite className="h-5 w-5" />
+                <PixelPiggyLogo className="h-5 w-5" />
                 <span>Tutup Bulan → Celengan</span>
               </button>
             )}
 
             {!isEditable && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7DCC6] bg-white px-3.5 py-2 text-xs font-semibold text-[#6B6257]">
-                <Lock className="h-4 w-4" />
+              <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#D4BC8E] bg-white px-3.5 py-1.5 text-xs font-bold text-[#6B6257]">
+                <Lock className="h-3.5 w-3.5" />
                 Status Final (Read-Only)
               </span>
             )}
@@ -326,7 +397,7 @@ export function PeriodeDetailPage() {
 
         {/* Konfirmasi Tutup Bulan */}
         {confirmTutupBulan && detail.status === 'AKTIF' && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAB308] bg-[#FEF9C3] p-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-[#EAB308] bg-[#FEF9C3] p-3.5">
             <div className="text-sm text-[#713F12]">
               <strong>Konfirmasi Tutup Bulan:</strong>{' '}
               {detail.summary.sisaDana > 0
@@ -337,7 +408,7 @@ export function PeriodeDetailPage() {
               <button
                 type="button"
                 onClick={() => setConfirmTutupBulan(false)}
-                className="rounded-lg border border-[#E7DCC6] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B6257]"
+                className="pixel-btn-subtle px-3 py-1.5 text-xs"
               >
                 Batal
               </button>
@@ -345,7 +416,7 @@ export function PeriodeDetailPage() {
                 type="button"
                 disabled={processingStatus}
                 onClick={() => void handleStatusAction('tutup-bulan')}
-                className="rounded-lg bg-[#F5B700] px-3.5 py-1.5 text-xs font-bold text-[#231F1A] hover:bg-[#E5A800] disabled:opacity-50"
+                className="pixel-btn-gold px-3.5 py-1.5 text-xs disabled:opacity-50"
               >
                 {processingStatus ? 'Memproses...' : 'Ya, Tutup Bulan Sekarang'}
               </button>
@@ -353,41 +424,43 @@ export function PeriodeDetailPage() {
           </div>
         )}
 
-        {/* Stepper 5 Status */}
-        <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl border border-[#EFE6D5] bg-white p-3 text-center text-xs font-bold">
+        {/* Stepper 5 Status ala Mockup */}
+        <div className="mt-4 grid grid-cols-1 items-center gap-2 text-center text-xs font-extrabold sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
           <div
-            className={`rounded-lg py-2 ${
+            className={`rounded-md border px-3 py-2 ${
               detail.status === 'DRAFT'
-                ? 'bg-[#FEF3C7] text-[#92400E]'
+                ? 'border-[#EAB308] bg-[#FEF3C7] text-[#92400E]'
                 : detail.status === 'DIBATALKAN'
-                  ? 'bg-stone-100 text-stone-500'
-                  : 'bg-[#DCFCE7] text-[#15803D]'
+                  ? 'border-stone-300 bg-stone-100 text-stone-500'
+                  : 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]'
             }`}
           >
-            1. DRAFT
+            {detail.status === 'DRAFT' || detail.status === 'DIBATALKAN' ? '1. DRAFT' : '✓ 1. DRAFT'}
           </div>
+          <span className="hidden text-sm font-bold text-[#9C8664] sm:inline">→</span>
           <div
-            className={`rounded-lg py-2 ${
+            className={`px-3 py-2 ${
               detail.status === 'AKTIF'
-                ? 'bg-[#DCFCE7] text-[#15803D]'
+                ? 'pixel-step-active'
                 : detail.status === 'SELESAI_SURPLUS' || detail.status === 'SELESAI_DEFISIT'
-                  ? 'bg-[#DCFCE7] text-[#15803D]'
+                  ? 'rounded-md border border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]'
                   : detail.status === 'DIBATALKAN'
-                    ? 'bg-stone-100 text-stone-500 line-through'
-                    : 'bg-[#FAF5E8] text-[#6B6257]'
+                    ? 'rounded-md border border-stone-300 bg-stone-100 text-stone-400 line-through'
+                    : 'rounded-md border border-[#E7DCC6] bg-[#FAF2DF] text-[#6B6257]'
             }`}
           >
             2. AKTIF
           </div>
+          <span className="hidden text-sm font-bold text-[#9C8664] sm:inline">→</span>
           <div
-            className={`rounded-lg py-2 ${
+            className={`rounded-md border px-3 py-2 ${
               detail.status === 'SELESAI_SURPLUS'
-                ? 'bg-[#FEF08A] text-[#854D0E]'
+                ? 'border-[#EAB308] bg-[#FEF08A] text-[#854D0E]'
                 : detail.status === 'SELESAI_DEFISIT'
-                  ? 'bg-[#FEE2E2] text-[#DC2626]'
+                  ? 'border-[#FCA5A5] bg-[#FEE2E2] text-[#DC2626]'
                   : detail.status === 'DIBATALKAN'
-                    ? 'bg-stone-200 text-stone-700'
-                    : 'bg-[#FAF5E8] text-[#6B6257]'
+                    ? 'border-stone-400 bg-stone-200 text-stone-700'
+                    : 'border-[#E2CBA3] bg-[#FAF2DF] text-[#6B6257]'
             }`}
           >
             {detail.status === 'DIBATALKAN'
@@ -398,26 +471,26 @@ export function PeriodeDetailPage() {
           </div>
         </div>
 
-        {/* 3 Metrics */}
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#E7DCC6] bg-white p-4">
+        {/* 3 Metric Boxes */}
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border border-[#D8C5A0] bg-[#FAF2DF] px-4 py-3">
             <p className="text-xs font-semibold text-[#6B6257]">Sangu Bulanan</p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums text-[#231F1A]">
+            <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[#231F1A]">
               {formatRupiah(detail.sanguBulanan)}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7DCC6] bg-white p-4">
+          <div className="rounded-lg border border-[#D8C5A0] bg-[#FAF2DF] px-4 py-3">
             <p className="text-xs font-semibold text-[#6B6257]">Pemasukan Dadakan</p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums text-[#16A34A]">
+            <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[#16A34A]">
               +{formatRupiah(detail.summary.totalPemasukanTambahan)}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7DCC6] bg-white p-4">
+          <div className="rounded-lg border border-[#D8C5A0] bg-[#FAF2DF] px-4 py-3">
             <p className="text-xs font-semibold text-[#6B6257]">
               {detail.status === 'SELESAI_SURPLUS' ? 'Surplus Masuk Celengan' : 'Sisa Dana Saat Ini'}
             </p>
             <p
-              className={`mt-1 text-xl font-extrabold tabular-nums ${
+              className={`mt-0.5 text-xl font-extrabold tabular-nums ${
                 detail.summary.sisaDana >= 0 ? 'text-[#231F1A]' : 'text-[#DC2626]'
               }`}
             >
@@ -431,10 +504,10 @@ export function PeriodeDetailPage() {
         </div>
 
         {/* Form Ubah Sangu / Catatan (Saat DRAFT / AKTIF) */}
-        {isEditable && (
+        {isEditable && showEditMeta && (
           <form
             onSubmit={handleSavePeriodeMeta}
-            className="mt-4 flex flex-wrap items-end gap-3 border-t border-[#EFE6D5] pt-4"
+            className="mt-4 flex flex-wrap items-end gap-3 border-t border-[#E2CBA3] pt-4"
           >
             <div className="w-48">
               <label className="mb-1 block text-xs font-semibold text-[#6B6257]">
@@ -446,7 +519,7 @@ export function PeriodeDetailPage() {
                 step={10000}
                 value={editSangu}
                 onChange={(e) => setEditSangu(e.target.value)}
-                className="w-full rounded-xl border border-[#E7DCC6] bg-white px-3 py-2 text-sm font-semibold tabular-nums focus:border-[#F5B700] focus:outline-none"
+                className="w-full rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm font-bold tabular-nums focus:border-[#4A2B18] focus:outline-none"
               />
             </div>
             <div className="min-w-[220px] flex-1">
@@ -456,51 +529,54 @@ export function PeriodeDetailPage() {
                 value={editCatatan}
                 onChange={(e) => setEditCatatan(e.target.value)}
                 placeholder="Catatan periode bulan ini..."
-                className="w-full rounded-xl border border-[#E7DCC6] bg-white px-3 py-2 text-sm focus:border-[#F5B700] focus:outline-none"
+                className="w-full rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm focus:border-[#4A2B18] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={savingPeriode}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7DCC6] bg-white px-4 py-2 text-sm font-semibold text-[#231F1A] hover:bg-[#FAF5E8] disabled:opacity-50"
+              className="pixel-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 text-sm disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              <span>{savingPeriode ? 'Menyimpan...' : 'Update Sangu'}</span>
+              <span>{savingPeriode ? 'Menyimpan...' : 'Simpan Sangu'}</span>
             </button>
           </form>
         )}
       </section>
 
-      {/* Panel Edit Alokasi Tengah Bulan */}
-      <section className="rounded-2xl border border-[#E7DCC6] bg-white p-6 shadow-sm">
-        <div className="flex flex-col justify-between gap-3 border-b border-[#EFE6D5] pb-4 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-lg font-extrabold text-[#231F1A]">
-              Edit Alokasi Kategori (Awal &amp; Tengah Bulan)
-            </h2>
-            <p className="text-xs text-[#6B6257]">
-              Sesuaikan batas anggaran per kategori. Nilai terpakai yang sudah tercatat tetap aman.
+      {/* Card 2 — Panel Edit Alokasi Tengah Bulan (Layout Selaras Mockup) */}
+      <section className="pixel-card p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-2 pb-4 md:flex-row md:items-center">
+          <h2 className="text-lg font-extrabold text-[#231F1A]">
+            Edit Alokasi Kategori (Tengah Bulan)
+          </h2>
+          <div className="text-left md:text-right">
+            <p className="text-sm text-[#6B6257] tabular-nums">
+              Total Alokasi:{' '}
+              <strong className={alokasiOverAvailable ? 'text-[#DC2626]' : 'text-[#231F1A]'}>
+                {formatRupiah(totalAlokasiDraft)}
+              </strong>{' '}
+              / {formatRupiah(danaTersedia)} ({persenDialokasikan}%)
             </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-semibold text-[#6B6257]">Total Alokasi / Dana Tersedia</p>
             <p
-              className={`text-base font-extrabold tabular-nums ${
-                alokasiOverAvailable ? 'text-[#DC2626]' : 'text-[#231F1A]'
+              className={`text-[11px] font-semibold tabular-nums ${
+                alokasiOverAvailable ? 'text-[#DC2626]' : 'text-[#16A34A]'
               }`}
             >
-              {formatRupiah(totalAlokasiDraft)} / {formatRupiah(danaTersedia)} ({persenDialokasikan}%)
+              {alokasiOverAvailable
+                ? `Melebihi dana sebesar ${formatRupiah(Math.abs(sisaBelumDialokasikan))}`
+                : `Sisa belum dialokasikan: ${formatRupiah(sisaBelumDialokasikan)}`}
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleSaveAlokasi} className="mt-4 space-y-4">
+        <form onSubmit={handleSaveAlokasi} className="space-y-4">
           {rows.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#E7DCC6] bg-[#FAF5E8] p-6 text-center text-sm text-[#6B6257]">
+            <div className="rounded-lg border-2 border-dashed border-[#D4BC8E] bg-[#FAF5E8] p-6 text-center text-sm text-[#6B6257]">
               Belum ada pos alokasi kategori untuk bulan ini. Tambahkan kategori di bawah ini.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {rows.map((row, index) => {
                 const persenPakai =
                   row.batasAlokasi > 0
@@ -511,33 +587,35 @@ export function PeriodeDetailPage() {
                 const isOver = row.terpakai > row.batasAlokasi;
 
                 return (
-                  <div
-                    key={row.kategoriId}
-                    className={`rounded-xl border p-4 ${
-                      isOver ? 'border-red-300 bg-[#FEF2F2]/60' : 'border-[#E7DCC6] bg-[#FFFDF4]'
-                    }`}
-                  >
-                    <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className="h-3.5 w-3.5 rounded-full"
-                          style={{ backgroundColor: row.warna }}
-                        />
-                        <span className="font-bold text-[#231F1A]">{row.nama}</span>
-                        {isOver && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-bold text-[#DC2626]">
-                            <AlarmMerahSprite className="h-3.5 w-3.5" />
-                            OVER BUDGET
-                          </span>
-                        )}
-                      </div>
+                  <div key={row.kategoriId} className="flex items-start gap-3">
+                    <div className="pt-0.5">
+                      <KategoriPixelIcon
+                        nama={row.nama}
+                        warna={row.warna}
+                        className="h-9 w-9 shrink-0"
+                      />
+                    </div>
 
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-xs font-medium text-[#6B6257] tabular-nums">
-                          Terpakai: <strong className="text-[#231F1A]">{formatRupiah(row.terpakai)}</strong>
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <label className="text-xs font-semibold text-[#6B6257]">Batas (Rp):</label>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[#231F1A]">{row.nama}</span>
+                          {isOver && (
+                            <span className="rounded border border-red-300 bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#DC2626]">
+                              [OVER-BUDGET]
+                            </span>
+                          )}
+                          <span className="text-xs text-[#6B6257] tabular-nums">
+                            (Terpakai:{' '}
+                            <strong className={isOver ? 'text-[#DC2626]' : 'text-[#231F1A]'}>
+                              {formatRupiah(row.terpakai)}
+                            </strong>
+                            )
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-[#6B6257]">Rp</span>
                           <input
                             type="number"
                             min={0}
@@ -554,13 +632,11 @@ export function PeriodeDetailPage() {
                                 )
                               );
                             }}
-                            className="w-40 rounded-xl border border-[#E7DCC6] bg-white px-3 py-1.5 text-right text-sm font-bold tabular-nums focus:border-[#F5B700] focus:outline-none disabled:bg-stone-100"
+                            className="w-36 rounded-md border border-[#C9B28A] bg-white px-2.5 py-1 text-right text-sm font-bold tabular-nums focus:border-[#4A2B18] focus:outline-none disabled:bg-stone-100"
                           />
                         </div>
                       </div>
-                    </div>
 
-                    <div className="mt-3">
                       <BudgetHpBar persen={persenPakai} />
                     </div>
                   </div>
@@ -576,12 +652,12 @@ export function PeriodeDetailPage() {
                   value={selectedNewKatId}
                   onChange={(e) => setSelectedNewKatId(e.target.value)}
                   disabled={availableCategoriesToAdd.length === 0}
-                  className="rounded-xl border border-[#E7DCC6] bg-[#FFFDF4] px-3 py-2 text-sm focus:border-[#F5B700] focus:outline-none disabled:opacity-50"
+                  className="rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm font-medium focus:border-[#4A2B18] focus:outline-none disabled:opacity-50"
                 >
                   <option value="">
                     {availableCategoriesToAdd.length === 0
                       ? 'Semua kategori sudah ada'
-                      : '-- Tambah kategori ke alokasi --'}
+                      : '+ Tambah Kategori'}
                   </option>
                   {availableCategoriesToAdd.map((k) => (
                     <option key={k.id} value={k.id}>
@@ -589,21 +665,22 @@ export function PeriodeDetailPage() {
                     </option>
                   ))}
                 </select>
-                <button
-                  type="button"
-                  disabled={!selectedNewKatId}
-                  onClick={handleAddKategoriRow}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#E7DCC6] bg-white px-3.5 py-2 text-sm font-semibold text-[#231F1A] hover:bg-[#FAF5E8] disabled:opacity-40"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Tambah Pos</span>
-                </button>
+                {selectedNewKatId && (
+                  <button
+                    type="button"
+                    onClick={handleAddKategoriRow}
+                    className="pixel-btn-subtle inline-flex items-center gap-1 px-3 py-1.5 text-xs"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Tambah Pos</span>
+                  </button>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={savingAlokasi || rows.length === 0}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D99B00] bg-[#F5B700] px-5 py-2.5 text-sm font-bold text-[#231F1A] shadow-sm hover:bg-[#E5A800] disabled:opacity-50"
+                className="pixel-btn-gold inline-flex items-center gap-2 px-5 py-2 text-sm disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
                 <span>{savingAlokasi ? 'Menyimpan...' : 'Simpan Perubahan Alokasi'}</span>
@@ -613,49 +690,108 @@ export function PeriodeDetailPage() {
         </form>
       </section>
 
-      {/* Panel Riwayat Audit Log Per Bulan */}
-      <section className="rounded-2xl border border-[#E7DCC6] bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <History className="h-5 w-5 text-[#B45309]" />
-          <div>
+      {/* Card 3 — Panel Riwayat Audit Log Per Bulan (Timeline Emas Mockup) */}
+      <section className="pixel-card p-5 sm:p-6">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <History className="h-5 w-5 text-[#B45309]" />
             <h2 className="text-lg font-extrabold text-[#231F1A]">
               Riwayat Audit Log — {formatNamaBulan(detail.bulan, detail.tahun)}
             </h2>
-            <p className="text-xs text-[#6B6257]">
-              Catatan otomatis seluruh perubahan status, penyesuaian alokasi, transaksi, &amp; tutup
-              bulan pada periode ini.
-            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { value: '', label: 'Semua' },
+                { value: 'PeriodeBulanan', label: 'Periode' },
+                { value: 'TransaksiKeuangan', label: 'Transaksi' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value || 'all'}
+                type="button"
+                onClick={() => {
+                  setLogFilter(opt.value);
+                  setLogPage(1);
+                }}
+                className={`rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${
+                  logFilter === opt.value
+                    ? 'border-[#4A2B18] bg-[#F9E3A0] text-[#4A2B18]'
+                    : 'border-[#D4BC8E] bg-[#FAF5E8] text-[#6B6257] hover:text-[#231F1A]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => id && void fetchLogsForPeriode(id, detail.logs || [])}
+              title="Refresh log"
+              className="rounded-md border border-[#D4BC8E] bg-white p-1.5 text-[#6B6257] hover:bg-[#FAF5E8]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${logsLoading ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
 
-        {logs.length === 0 ? (
-          <p className="rounded-xl bg-[#FAF5E8] p-4 text-sm text-[#6B6257]">
-            Belum ada catatan aktivitas pada periode ini.
+        {logsLoading ? (
+          <div className="h-28 animate-pulse rounded-lg bg-[#EFE6D5]" />
+        ) : logs.length === 0 ? (
+          <p className="rounded-lg border border-[#EFE6D5] bg-[#FAF5E8] p-4 text-sm text-[#6B6257]">
+            Belum ada catatan aktivitas pada filter periode ini.
           </p>
         ) : (
-          <div className="divide-y divide-[#EFE6D5] rounded-xl border border-[#EFE6D5]">
-            {logs.map((log) => (
-              <div
-                key={log.id}
-                className="flex flex-col justify-between gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center"
-              >
-                <div className="space-y-0.5">
+          <>
+            <div className="relative ml-2 space-y-3 border-l-2 border-[#E2C78E] pl-5">
+              {logs.map((log) => (
+                <div
+                  key={log.id}
+                  className="relative flex flex-col justify-between gap-1 text-sm sm:flex-row sm:items-center sm:gap-3"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full border-2 border-[#C79229] bg-[#FFFDF4]"
+                  />
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#92400E]">
+                    <span className="rounded border border-[#E5C98B] bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
                       {log.aksi}
                     </span>
-                    <span className="text-xs font-medium text-[#6B6257]">
-                      {log.entitas} #{log.entitasId}
-                    </span>
+                    <span className="text-[#231F1A]">{log.detail}</span>
                   </div>
-                  <p className="text-[#231F1A]">{log.detail}</p>
+                  <span className="shrink-0 text-xs tabular-nums text-[#6B6257]">
+                    {formatTanggalWaktu(log.createdAt)}
+                  </span>
                 </div>
-                <span className="shrink-0 text-xs tabular-nums text-[#6B6257]">
-                  {formatTanggalWaktu(log.createdAt)}
+              ))}
+            </div>
+
+            {logMeta && logMeta.totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-between border-t border-[#EFE6D5] pt-3 text-xs text-[#6B6257]">
+                <span className="tabular-nums">
+                  Halaman {logMeta.page} dari {logMeta.totalPages} ({logMeta.total} log)
                 </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={logPage <= 1}
+                    onClick={() => setLogPage((p) => Math.max(1, p - 1))}
+                    className="pixel-btn-subtle inline-flex items-center gap-1 px-2.5 py-1 disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={logPage >= logMeta.totalPages}
+                    onClick={() => setLogPage((p) => Math.min(logMeta.totalPages, p + 1))}
+                    className="pixel-btn-subtle inline-flex items-center gap-1 px-2.5 py-1 disabled:opacity-40"
+                  >
+                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </section>
     </div>

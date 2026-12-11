@@ -1,7 +1,19 @@
-import { CalendarPlus, ChevronLeft, ChevronRight, FolderCog, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FolderCog,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CelenganSprite, HeroSceneSprite } from '../components/PixelIcons';
+import { HeroSceneSprite, PixelPiggyLogo } from '../components/PixelIcons';
 import { ApiClientError, apiFetch, formatNamaBulan, formatRupiah } from '../lib/api';
 import { Kategori, PaginationMeta, PeriodeSummaryItem, StatusPeriode } from '../types/contracts';
 
@@ -18,6 +30,8 @@ const BULAN_OPTIONS = Array.from({ length: 12 }, (_, idx) => ({
   label: formatNamaBulan(idx + 1),
 }));
 
+type SortPreset = 'tahun_desc' | 'tahun_asc' | 'sangu_desc';
+
 export function PeriodeListPage() {
   const navigate = useNavigate();
 
@@ -29,6 +43,7 @@ export function PeriodeListPage() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [tahunFilter, setTahunFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortPreset, setSortPreset] = useState<SortPreset>('tahun_desc');
   const [page, setPage] = useState(1);
 
   // Modal Buat Periode Baru
@@ -41,12 +56,15 @@ export function PeriodeListPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [createFieldErrors, setCreateFieldErrors] = useState<Record<string, string>>({});
 
-  // Master Kategori Drawer / Section
+  // Master Kategori Drawer / Section (CRUD Lengkap)
   const [showKategoriPanel, setShowKategoriPanel] = useState(false);
   const [kategoriList, setKategoriList] = useState<Kategori[]>([]);
   const [kategoriLoading, setKategoriLoading] = useState(false);
   const [katNama, setKatNama] = useState('');
   const [katWarna, setKatWarna] = useState('#F59E0B');
+  const [editingKatId, setEditingKatId] = useState<number | null>(null);
+  const [editKatNama, setEditKatNama] = useState('');
+  const [editKatWarna, setEditKatWarna] = useState('#F59E0B');
   const [katError, setKatError] = useState<string | null>(null);
   const [katSuccess, setKatSuccess] = useState<string | null>(null);
 
@@ -54,11 +72,14 @@ export function PeriodeListPage() {
     setLoading(true);
     setError(null);
     try {
+      const sortBy = sortPreset === 'sangu_desc' ? 'sanguBulanan' : 'tahun';
+      const order = sortPreset === 'tahun_asc' ? 'asc' : 'desc';
+
       const params = new URLSearchParams({
         page: String(page),
         limit: '6',
-        sortBy: 'tahun',
-        order: 'desc',
+        sortBy,
+        order,
       });
       if (statusFilter) params.set('status', statusFilter);
       if (tahunFilter.trim()) params.set('tahun', tahunFilter.trim());
@@ -72,7 +93,7 @@ export function PeriodeListPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, statusFilter, tahunFilter, searchQuery]);
+  }, [page, statusFilter, tahunFilter, searchQuery, sortPreset]);
 
   const fetchKategori = useCallback(async () => {
     setKategoriLoading(true);
@@ -114,7 +135,9 @@ export function PeriodeListPage() {
         }),
       });
       setShowCreateModal(false);
-      navigate(`/periode/${res.data.id}`);
+      navigate(`/periode/${res.data.id}`, {
+        state: { createdMessage: res.message },
+      });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setCreateError(err.message);
@@ -148,6 +171,30 @@ export function PeriodeListPage() {
     }
   }
 
+  function startEditKategori(k: Kategori) {
+    setKatError(null);
+    setKatSuccess(null);
+    setEditingKatId(k.id);
+    setEditKatNama(k.nama);
+    setEditKatWarna(k.warna);
+  }
+
+  async function handleSaveEditKategori(id: number) {
+    setKatError(null);
+    setKatSuccess(null);
+    try {
+      const res = await apiFetch<Kategori>(`/kategori/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ nama: editKatNama, warna: editKatWarna }),
+      });
+      setEditingKatId(null);
+      setKatSuccess(`Kategori "${res.data.nama}" berhasil diperbarui`);
+      await fetchKategori();
+    } catch (err) {
+      setKatError(err instanceof Error ? err.message : 'Gagal memperbarui kategori');
+    }
+  }
+
   async function handleDeleteKategori(id: number) {
     setKatError(null);
     setKatSuccess(null);
@@ -161,11 +208,11 @@ export function PeriodeListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header Banner */}
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#EBD89B] bg-[#FFFDF4] p-6 shadow-sm md:flex-row md:items-center">
+      <section className="pixel-card-ivory flex flex-col justify-between gap-4 p-5 sm:p-6 md:flex-row md:items-center">
         <div className="flex items-start gap-4">
-          <CelenganSprite className="h-14 w-14 shrink-0" />
+          <PixelPiggyLogo className="h-12 w-12 shrink-0" />
           <div>
             <h1 className="text-2xl font-extrabold text-[#231F1A]">
               Periode Bulanan &amp; Rencana Sangu
@@ -181,7 +228,7 @@ export function PeriodeListPage() {
           <button
             type="button"
             onClick={() => setShowKategoriPanel((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E7DCC6] bg-white px-4 py-2.5 text-sm font-semibold text-[#231F1A] transition-colors hover:bg-[#FAF5E8]"
+            className="pixel-btn-subtle inline-flex items-center gap-2 px-4 py-2 text-sm"
           >
             <FolderCog className="h-4 w-4 text-[#B45309]" />
             <span>Master Kategori</span>
@@ -193,7 +240,7 @@ export function PeriodeListPage() {
               setCreateFieldErrors({});
               setShowCreateModal(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#D99B00] bg-[#F5B700] px-4 py-2.5 text-sm font-semibold text-[#231F1A] shadow-sm transition-colors hover:bg-[#E5A800]"
+            className="pixel-btn-gold inline-flex items-center gap-2 px-4 py-2 text-sm"
           >
             <CalendarPlus className="h-4 w-4" />
             <span>Buat Bulan Baru</span>
@@ -201,32 +248,32 @@ export function PeriodeListPage() {
         </div>
       </section>
 
-      {/* Master Kategori Expandable Panel */}
+      {/* Master Kategori Expandable Panel (CRUD Lengkap) */}
       {showKategoriPanel && (
-        <section className="rounded-2xl border border-[#E7DCC6] bg-white p-5 shadow-sm">
+        <section className="pixel-card p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#231F1A]">Kelola Master Kategori</h2>
+              <h2 className="text-base font-extrabold text-[#231F1A]">Kelola Master Kategori</h2>
               <p className="text-xs text-[#6B6257]">
-                Kategori dipakai pada dropdown alokasi periode &amp; pencatatan pengeluaran.
+                Tambah, ubah nama/warna, atau hapus kategori yang belum terpakai di alokasi periode.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowKategoriPanel(false)}
-              className="rounded-lg p-1.5 text-[#6B6257] hover:bg-[#FAF5E8]"
+              className="rounded-md p-1.5 text-[#6B6257] hover:bg-[#FAF5E8]"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {katError && (
-            <div className="mb-3 rounded-xl border border-red-300 bg-[#FEE2E2] px-3.5 py-2.5 text-sm text-[#991B1B]">
+            <div className="mb-3 rounded-lg border-2 border-red-300 bg-[#FEE2E2] px-3.5 py-2.5 text-sm text-[#991B1B]">
               {katError}
             </div>
           )}
           {katSuccess && (
-            <div className="mb-3 rounded-xl border border-green-300 bg-[#DCFCE7] px-3.5 py-2.5 text-sm text-[#15803D]">
+            <div className="mb-3 rounded-lg border-2 border-green-300 bg-[#DCFCE7] px-3.5 py-2.5 text-sm text-[#15803D]">
               {katSuccess}
             </div>
           )}
@@ -242,7 +289,7 @@ export function PeriodeListPage() {
                 onChange={(e) => setKatNama(e.target.value)}
                 placeholder="Mis. Kesehatan, Darurat"
                 required
-                className="w-full rounded-xl border border-[#E7DCC6] bg-[#FFFDF4] px-3 py-2 text-sm focus:border-[#F5B700] focus:outline-none"
+                className="w-full rounded-md border-2 border-[#D4BC8E] bg-[#FFFDF4] px-3 py-1.5 text-sm focus:border-[#4A2B18] focus:outline-none"
               />
             </div>
             <div>
@@ -251,12 +298,12 @@ export function PeriodeListPage() {
                 type="color"
                 value={katWarna}
                 onChange={(e) => setKatWarna(e.target.value)}
-                className="h-10 w-14 cursor-pointer rounded-xl border border-[#E7DCC6] bg-white p-1"
+                className="h-9 w-14 cursor-pointer rounded-md border-2 border-[#D4BC8E] bg-white p-1"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5B700] px-4 py-2.5 text-sm font-semibold text-[#231F1A] hover:bg-[#E5A800]"
+              className="pixel-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 text-sm"
             >
               <Plus className="h-4 w-4" />
               <span>Tambah</span>
@@ -264,37 +311,81 @@ export function PeriodeListPage() {
           </form>
 
           {kategoriLoading ? (
-            <div className="h-16 animate-pulse rounded-xl bg-[#EFE6D5]" />
+            <div className="h-16 animate-pulse rounded-lg bg-[#EFE6D5]" />
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {kategoriList.map((k) => (
-                <div
-                  key={k.id}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#E7DCC6] bg-[#FAF5E8] px-3 py-1.5 text-sm"
-                >
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: k.warna }}
-                  />
-                  <span className="font-medium text-[#231F1A]">{k.nama}</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteKategori(k.id)}
-                    title="Hapus kategori"
-                    className="rounded p-0.5 text-[#6B6257] hover:bg-red-100 hover:text-[#DC2626]"
+            <div className="flex flex-wrap gap-2.5">
+              {kategoriList.map((k) =>
+                editingKatId === k.id ? (
+                  <div
+                    key={k.id}
+                    className="inline-flex items-center gap-2 rounded-md border-2 border-[#4A2B18] bg-[#FFFDF4] px-2.5 py-1.5 text-sm"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <input
+                      type="color"
+                      value={editKatWarna}
+                      onChange={(e) => setEditKatWarna(e.target.value)}
+                      className="h-6 w-7 cursor-pointer rounded border border-[#D4BC8E] bg-white p-0.5"
+                    />
+                    <input
+                      type="text"
+                      value={editKatNama}
+                      onChange={(e) => setEditKatNama(e.target.value)}
+                      className="w-36 rounded border border-[#D4BC8E] bg-white px-2 py-0.5 text-xs font-semibold focus:border-[#4A2B18] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveEditKategori(k.id)}
+                      title="Simpan"
+                      className="rounded p-1 text-[#15803D] hover:bg-green-100"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingKatId(null)}
+                      title="Batal"
+                      className="rounded p-1 text-[#6B6257] hover:bg-stone-100"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    key={k.id}
+                    className="inline-flex items-center gap-2 rounded-md border border-[#D4BC8E] bg-[#FAF2DF] px-3 py-1.5 text-sm"
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full border border-black/20"
+                      style={{ backgroundColor: k.warna }}
+                    />
+                    <span className="font-semibold text-[#231F1A]">{k.nama}</span>
+                    <button
+                      type="button"
+                      onClick={() => startEditKategori(k)}
+                      title="Edit kategori"
+                      className="rounded p-0.5 text-[#6B6257] hover:bg-[#FEF3C7] hover:text-[#92400E]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteKategori(k.id)}
+                      title="Hapus kategori"
+                      className="rounded p-0.5 text-[#6B6257] hover:bg-red-100 hover:text-[#DC2626]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )
+              )}
             </div>
           )}
         </section>
       )}
 
       {/* Filter Toolbar */}
-      <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E7DCC6] bg-white p-4 shadow-sm">
-        <div className="relative min-w-[200px] flex-1">
+      <section className="pixel-card flex flex-wrap items-center gap-3 p-4">
+        <div className="relative min-w-[210px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6257]" />
           <input
             type="text"
@@ -303,8 +394,8 @@ export function PeriodeListPage() {
               setSearchQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Cari catatan, bulan (1-12), atau tahun..."
-            className="w-full rounded-xl border border-[#E7DCC6] bg-[#FFFDF4] py-2 pl-9 pr-3 text-sm focus:border-[#F5B700] focus:outline-none"
+            placeholder="Cari bulan (mis. Desember), tahun, atau catatan..."
+            className="w-full rounded-md border-2 border-[#D4BC8E] bg-[#FFFDF4] py-1.5 pl-9 pr-3 text-sm focus:border-[#4A2B18] focus:outline-none"
           />
         </div>
 
@@ -314,7 +405,7 @@ export function PeriodeListPage() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-[#E7DCC6] bg-[#FFFDF4] px-3 py-2 text-sm font-medium text-[#231F1A] focus:border-[#F5B700] focus:outline-none"
+          className="rounded-md border-2 border-[#D4BC8E] bg-[#FFFDF4] px-3 py-1.5 text-sm font-semibold text-[#231F1A] focus:border-[#4A2B18] focus:outline-none"
         >
           <option value="">Semua Status</option>
           <option value="DRAFT">DRAFT</option>
@@ -333,15 +424,38 @@ export function PeriodeListPage() {
             setTahunFilter(e.target.value);
             setPage(1);
           }}
-          placeholder="Tahun (mis. 2026)"
-          className="w-40 rounded-xl border border-[#E7DCC6] bg-[#FFFDF4] px-3 py-2 text-sm tabular-nums focus:border-[#F5B700] focus:outline-none"
+          placeholder="Tahun (2026)"
+          className="w-32 rounded-md border-2 border-[#D4BC8E] bg-[#FFFDF4] px-3 py-1.5 text-sm tabular-nums focus:border-[#4A2B18] focus:outline-none"
         />
+
+        <select
+          value={sortPreset}
+          onChange={(e) => {
+            setSortPreset(e.target.value as SortPreset);
+            setPage(1);
+          }}
+          className="rounded-md border-2 border-[#D4BC8E] bg-[#FFFDF4] px-3 py-1.5 text-sm font-semibold text-[#231F1A] focus:border-[#4A2B18] focus:outline-none"
+        >
+          <option value="tahun_desc">Urut: Terbaru</option>
+          <option value="tahun_asc">Urut: Terlama</option>
+          <option value="sangu_desc">Urut: Sangu Tertinggi</option>
+        </select>
       </section>
 
-      {/* Error State */}
+      {/* Error State + Retry */}
       {error && (
-        <div className="rounded-xl border border-red-300 bg-[#FEE2E2] p-4 text-sm text-[#991B1B]">
-          <strong>Terjadi kesalahan:</strong> {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-red-400 bg-[#FEE2E2] p-4 text-sm text-[#991B1B]">
+          <div>
+            <strong>Terjadi kesalahan:</strong> {error}
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchPeriodeList()}
+            className="pixel-btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#DC2626]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Coba Lagi</span>
+          </button>
         </div>
       )}
 
@@ -351,21 +465,21 @@ export function PeriodeListPage() {
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className="h-52 animate-pulse rounded-2xl border border-[#E7DCC6] bg-[#EFE6D5]"
+              className="h-56 animate-pulse rounded-lg border-2 border-[#D4BC8E] bg-[#EFE6D5]"
             />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#EBD89B] bg-[#FFFDF4] px-6 py-12 text-center shadow-sm">
-          <HeroSceneSprite className="mb-4 h-32 w-auto opacity-85" />
-          <h3 className="text-lg font-bold text-[#231F1A]">Belum ada periode yang cocok</h3>
+        <div className="pixel-card-ivory flex flex-col items-center justify-center px-6 py-12 text-center">
+          <HeroSceneSprite className="mb-4 h-32 w-auto opacity-90" />
+          <h3 className="text-lg font-extrabold text-[#231F1A]">Belum ada periode yang cocok</h3>
           <p className="mt-1 max-w-md text-sm text-[#6B6257]">
             Buat periode bulanan baru untuk mengatur sangu dan pembagian alokasi kategori Anda.
           </p>
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#F5B700] px-4 py-2.5 text-sm font-semibold text-[#231F1A] hover:bg-[#E5A800]"
+            className="pixel-btn-gold mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm"
           >
             <CalendarPlus className="h-4 w-4" />
             <span>Buat Bulan Baru</span>
@@ -373,16 +487,14 @@ export function PeriodeListPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {items.map((periode) => {
               const badge = STATUS_BADGE[periode.status];
               return (
                 <article
                   key={periode.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition-shadow hover:shadow-md ${
-                    periode.status === 'AKTIF'
-                      ? 'border-[#EBD89B] bg-[#FFFDF4]'
-                      : 'border-[#E7DCC6] bg-white'
+                  className={`flex flex-col justify-between p-5 transition-transform hover:-translate-y-0.5 ${
+                    periode.status === 'AKTIF' ? 'pixel-card-ivory' : 'pixel-card'
                   }`}
                 >
                   <div>
@@ -396,7 +508,7 @@ export function PeriodeListPage() {
                         </p>
                       </div>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
+                        className={`rounded border px-2 py-0.5 text-[11px] font-extrabold ${badge.className}`}
                       >
                         {badge.label}
                       </span>
@@ -406,7 +518,7 @@ export function PeriodeListPage() {
                       <p className="mt-2 line-clamp-2 text-xs text-[#6B6257]">{periode.catatan}</p>
                     )}
 
-                    <dl className="mt-4 space-y-2 rounded-xl border border-[#EFE6D5] bg-[#FAF5E8]/60 p-3 text-sm">
+                    <dl className="mt-4 space-y-2 rounded-lg border border-[#D8C5A0] bg-[#FAF2DF] p-3 text-sm">
                       <div className="flex items-center justify-between">
                         <dt className="text-[#6B6257]">Sangu Bulanan</dt>
                         <dd className="font-bold tabular-nums text-[#231F1A]">
@@ -419,11 +531,9 @@ export function PeriodeListPage() {
                           {formatRupiah(periode.totalPengeluaran)}
                         </dd>
                       </div>
-                      <div className="flex items-center justify-between border-t border-[#E7DCC6] pt-2">
+                      <div className="flex items-center justify-between border-t border-[#D8C5A0] pt-2">
                         <dt className="font-medium text-[#6B6257]">
-                          {periode.status === 'SELESAI_SURPLUS'
-                            ? 'Masuk Celengan'
-                            : 'Sisa Dana'}
+                          {periode.status === 'SELESAI_SURPLUS' ? 'Masuk Celengan' : 'Sisa Dana'}
                         </dt>
                         <dd
                           className={`font-extrabold tabular-nums ${
@@ -441,12 +551,12 @@ export function PeriodeListPage() {
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">
-                    <span className="text-xs text-[#6B6257] tabular-nums">
+                    <span className="text-xs font-semibold text-[#16A34A] tabular-nums">
                       Tambahan: +{formatRupiah(periode.totalPemasukanTambahan)}
                     </span>
                     <Link
                       to={`/periode/${periode.id}`}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#F5B700] px-3.5 py-1.5 text-xs font-bold text-[#231F1A] hover:bg-[#E5A800]"
+                      className="pixel-btn-gold inline-flex items-center gap-1 px-3.5 py-1.5 text-xs"
                     >
                       Lihat Detail →
                     </Link>
@@ -458,7 +568,7 @@ export function PeriodeListPage() {
 
           {/* Pagination */}
           {meta.totalPages > 1 && (
-            <div className="flex items-center justify-between rounded-2xl border border-[#E7DCC6] bg-white px-4 py-3 text-sm">
+            <div className="pixel-card flex items-center justify-between px-4 py-3 text-sm">
               <span className="text-[#6B6257] tabular-nums">
                 Halaman {meta.page} dari {meta.totalPages} ({meta.total} periode)
               </span>
@@ -467,7 +577,7 @@ export function PeriodeListPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E7DCC6] px-3 py-1.5 font-medium disabled:opacity-40"
+                  className="pixel-btn-subtle inline-flex items-center gap-1 px-3 py-1.5 text-xs disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Prev
@@ -476,7 +586,7 @@ export function PeriodeListPage() {
                   type="button"
                   disabled={page >= meta.totalPages}
                   onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E7DCC6] px-3 py-1.5 font-medium disabled:opacity-40"
+                  className="pixel-btn-subtle inline-flex items-center gap-1 px-3 py-1.5 text-xs disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="h-4 w-4" />
@@ -489,27 +599,27 @@ export function PeriodeListPage() {
 
       {/* Modal Buat Bulan Baru */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#EBD89B] bg-[#FFFDF4] p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="pixel-card-ivory w-full max-w-md p-6">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-lg font-extrabold text-[#231F1A]">Buat Periode Bulan Baru</h2>
-                <p className="mt-0.5 text-xs text-[#6B6257]">
-                  Alokasi kategori otomatis disalin dari rencana periode bulan sebelumnya jika Anda
-                  belum mengaturnya ulang.
+                <p className="mt-1 rounded-md border border-[#E5C98B] bg-[#FEF9C3]/80 px-2.5 py-1.5 text-xs text-[#713F12]">
+                  Alokasi kategori <strong>otomatis disalin</strong> dari rencana bulan sebelumnya
+                  jika tidak diubah, lalu bisa disesuaikan kapan saja di halaman detail.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="rounded-lg p-1 text-[#6B6257] hover:bg-[#FAF5E8]"
+                className="rounded-md p-1 text-[#6B6257] hover:bg-[#FAF5E8]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {createError && (
-              <div className="mb-4 rounded-xl border border-red-300 bg-[#FEE2E2] p-3 text-sm text-[#991B1B]">
+              <div className="mb-4 rounded-lg border-2 border-red-300 bg-[#FEE2E2] p-3 text-sm text-[#991B1B]">
                 {createError}
               </div>
             )}
@@ -521,7 +631,7 @@ export function PeriodeListPage() {
                   <select
                     value={newBulan}
                     onChange={(e) => setNewBulan(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#E7DCC6] bg-white px-3 py-2 text-sm focus:border-[#F5B700] focus:outline-none"
+                    className="w-full rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm focus:border-[#4A2B18] focus:outline-none"
                   >
                     {BULAN_OPTIONS.map((b) => (
                       <option key={b.value} value={b.value}>
@@ -543,7 +653,7 @@ export function PeriodeListPage() {
                     value={newTahun}
                     onChange={(e) => setNewTahun(Number(e.target.value))}
                     required
-                    className="w-full rounded-xl border border-[#E7DCC6] bg-white px-3 py-2 text-sm tabular-nums focus:border-[#F5B700] focus:outline-none"
+                    className="w-full rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm tabular-nums focus:border-[#4A2B18] focus:outline-none"
                   />
                   {createFieldErrors.tahun && (
                     <p className="mt-1 text-xs text-[#DC2626]">{createFieldErrors.tahun}</p>
@@ -562,7 +672,7 @@ export function PeriodeListPage() {
                   value={newSangu}
                   onChange={(e) => setNewSangu(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-[#E7DCC6] bg-white px-3 py-2 text-sm font-semibold tabular-nums focus:border-[#F5B700] focus:outline-none"
+                  className="w-full rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm font-bold tabular-nums focus:border-[#4A2B18] focus:outline-none"
                 />
                 {createFieldErrors.sanguBulanan && (
                   <p className="mt-1 text-xs text-[#DC2626]">{createFieldErrors.sanguBulanan}</p>
@@ -578,7 +688,7 @@ export function PeriodeListPage() {
                   value={newCatatan}
                   onChange={(e) => setNewCatatan(e.target.value)}
                   placeholder="Mis. Sangu awal semester genap"
-                  className="w-full rounded-xl border border-[#E7DCC6] bg-white px-3 py-2 text-sm focus:border-[#F5B700] focus:outline-none"
+                  className="w-full rounded-md border-2 border-[#D4BC8E] bg-white px-3 py-1.5 text-sm focus:border-[#4A2B18] focus:outline-none"
                 />
               </div>
 
@@ -586,14 +696,14 @@ export function PeriodeListPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl border border-[#E7DCC6] bg-white px-4 py-2 text-sm font-semibold text-[#6B6257] hover:bg-[#FAF5E8]"
+                  className="pixel-btn-subtle px-4 py-1.5 text-sm"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="rounded-xl bg-[#F5B700] px-4 py-2 text-sm font-semibold text-[#231F1A] hover:bg-[#E5A800] disabled:opacity-50"
+                  className="pixel-btn-gold px-4 py-1.5 text-sm disabled:opacity-50"
                 >
                   {creating ? 'Menyimpan...' : 'Buat & Auto-Copy Alokasi'}
                 </button>
