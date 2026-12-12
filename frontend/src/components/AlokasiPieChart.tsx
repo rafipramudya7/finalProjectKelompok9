@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
   PieChart,
@@ -10,6 +11,7 @@ import type { DashboardSummary } from '../types/contracts';
 
 interface AlokasiPieChartProps {
   alokasiProgress: NonNullable<DashboardSummary['periodeAktif']>['alokasiProgress'];
+  periodeAktifId?: number | null;
 }
 
 const formatRupiah = (nilai: number) =>
@@ -21,6 +23,7 @@ const formatRupiah = (nilai: number) =>
 
 export const AlokasiPieChart: React.FC<AlokasiPieChartProps> = ({
   alokasiProgress,
+  periodeAktifId,
 }) => {
   if (!alokasiProgress || alokasiProgress.length === 0) {
     return (
@@ -28,9 +31,15 @@ export const AlokasiPieChart: React.FC<AlokasiPieChartProps> = ({
         <p className="text-sm font-semibold text-[#231F1A]">
           Belum Ada Alokasi Kategori
         </p>
-        <p className="text-xs text-[#6B6257] mt-1">
-          Atur pembagian anggaran pada periode aktif untuk melihat proporsi pengeluaran.
+        <p className="text-xs text-[#6B6257] mt-1 max-w-xs">
+          Atur pembagian anggaran pada periode aktif untuk melihat proporsi pengeluaran tiap kategori.
         </p>
+        <Link
+          to={periodeAktifId ? `/periode/${periodeAktifId}` : '/periode'}
+          className="mt-4 inline-flex items-center bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-xs px-4 py-2 rounded-xl transition"
+        >
+          {periodeAktifId ? 'Atur Alokasi Sekarang →' : 'Kelola Periode Bulanan →'}
+        </Link>
       </div>
     );
   }
@@ -79,12 +88,18 @@ export const AlokasiPieChart: React.FC<AlokasiPieChartProps> = ({
                 ))}
               </Pie>
               <Tooltip
-                formatter={(value: number, _name: string, props: any) => [
-                  `${formatRupiah(value)} (Terpakai: ${formatRupiah(
-                    props.payload.terpakai
-                  )})`,
-                  props.payload.name,
-                ]}
+                formatter={(value, _name, item) => {
+                  const numVal = typeof value === 'number' ? value : Number(value ?? 0);
+                  const payload = item?.payload as
+                    | { name?: string; terpakai?: number }
+                    | undefined;
+                  return [
+                    `${formatRupiah(numVal)} (Terpakai: ${formatRupiah(
+                      payload?.terpakai ?? 0
+                    )})`,
+                    payload?.name ?? 'Kategori',
+                  ];
+                }}
                 contentStyle={{
                   backgroundColor: '#FFFDF4',
                   borderColor: '#E7DCC6',
