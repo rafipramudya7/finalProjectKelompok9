@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -10,7 +10,11 @@ import {
   Tooltip,
 } from 'recharts';
 import { apiFetch } from '../lib/api';
-import type { DashboardSummary, SahamHistoriPoint, StatusPeriode } from '../types/contracts';
+import type {
+  DashboardSummary,
+  SahamHistoriPoint,
+  StatusPeriode,
+} from '../types/contracts';
 import { RedAlertBanner } from '../components/RedAlertBanner';
 import { AlokasiPieChart } from '../components/AlokasiPieChart';
 import { SahamCarouselCard } from '../components/SahamCarouselCard';
@@ -46,37 +50,80 @@ const formatRupiah = (nilai: number) =>
     maximumFractionDigits: 0,
   }).format(nilai);
 
+const getErrorMessage = (err: unknown, fallback: string): string => {
+  if (err && typeof err === 'object' && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg.trim().length > 0) {
+      return msg;
+    }
+  }
+  return fallback;
+};
+
 export const DashboardPage: React.FC = () => {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [simulating, setSimulating] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedStockIdx, setSelectedStockIdx] = useState<number>(0);
-  const [historiPoints, setHistoriPoints] = useState<Array<{ tanggal: string; harga: number }>>([]);
+  const [selectedWatchlistIdx, setSelectedWatchlistIdx] = useState<number>(0);
+  const [historiPoints, setHistoriPoints] = useState<
+    Array<{ tanggal: string; harga: number }>
+  >([]);
   const [markingNotifId, setMarkingNotifId] = useState<number | null>(null);
 
-  const fetchDashboard = useCallback(async (isInitial = false) => {
-    if (isInitial) setLoading(true);
-    try {
-      const res = await apiFetch<DashboardSummary>('/dashboard/summary');
-      setSummary(res.data);
-      setError(null);
-    } catch (err: any) {
-      setError(err?.message || 'Gagal memuat ringkasan dashboard.');
-    } finally {
-      if (isInitial) setLoading(false);
-    }
-  }, []);
+  const summaryAbortRef = useRef<AbortController | null>(null);
+
+  const fetchDashboard = useCallback(
+    async (mode: 'initial' | 'manual' | 'polling' = 'polling') => {
+      if (summaryAbortRef.current) {
+        summaryAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      summaryAbortRef.current = controller;
+
+      if (mode === 'initial') setLoading(true);
+      if (mode === 'manual') setRefreshing(true);
+
+      try {
+        const res = await apiFetch<DashboardSummary>('/dashboard/summary', {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setSummary(res.data);
+          setError(null);
+        }
+      } catch (err: unknown) {
+        if (controller.signal.aborted) return;
+        setError(getErrorMessage(err, 'Gagal memuat ringkasan dashboard.'));
+      } finally {
+        if (!controller.signal.aborted) {
+          if (mode === 'initial') setLoading(false);
+          if (mode === 'manual') setRefreshing(false);
+        }
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    fetchDashboard(true);
+    fetchDashboard('initial');
     const interval = setInterval(() => {
-      fetchDashboard(false);
+      fetchDashboard('polling');
     }, 10000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (summaryAbortRef.current) {
+        summaryAbortRef.current.abort();
+      }
+    };
   }, [fetchDashboard]);
 
   const portofolio = summary?.portofolioSahamAktif ?? [];
+  const watchlistGrafik = summary?.grafikSahamBulanIni ?? [];
+
   const activeStock =
     portofolio.length > 0
       ? portofolio[selectedStockIdx % portofolio.length]
@@ -84,24 +131,30 @@ export const DashboardPage: React.FC = () => {
 
   const fallbackGrafik =
     (activeStock &&
-      summary?.grafikSahamBulanIni.find((g) => g.kode === activeStock.kode)) ||
-    summary?.grafikSahamBulanIni[0] ||
-    null;
+      watchlistGrafik.find((g) => g.kode === activeStock.kode)) ||
+    (watchlistGrafik.length > 0
+      ? watchlistGrafik[selectedWatchlistIdx % watchlistGrafik.length]
+      : null);
 
   const selectedKode = activeStock?.kode || fallbackGrafik?.kode || null;
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     if (!selectedKode) {
       setHistoriPoints([]);
       return;
     }
 
     apiFetch<SahamHistoriPoint[]>(
-      `/saham/${encodeURIComponent(selectedKode)}/histori?range=1mo`
+      `/saham/${encodeURIComponent(selectedKode)}/histori?range=1mo`,
+      { signal: controller.signal }
     )
       .then((res) => {
-        if (!cancelled && Array.isArray(res.data) && res.data.length > 0) {
+        if (
+          !controller.signal.aborted &&
+          Array.isArray(res.data) &&
+          res.data.length > 0
+        ) {
           setHistoriPoints(
             res.data.map((pt) => ({
               tanggal: pt.tanggal,
@@ -111,13 +164,13 @@ export const DashboardPage: React.FC = () => {
         }
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setHistoriPoints([]);
         }
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [selectedKode]);
 
@@ -125,10 +178,26 @@ export const DashboardPage: React.FC = () => {
     setMarkingNotifId(notifId);
     try {
       await apiFetch(`/notifikasi/${notifId}/baca`, { method: 'PATCH' });
-      await fetchDashboard(false);
+      await fetchDashboard('polling');
     } catch {
     } finally {
       setMarkingNotifId(null);
+    }
+  };
+
+  const handleSimulasiMerah = async () => {
+    const targetKode = selectedKode || 'BBCA.JK';
+    setSimulating(true);
+    try {
+      await apiFetch(`/saham/${encodeURIComponent(targetKode)}/simulasi`, {
+        method: 'POST',
+        body: JSON.stringify({ persenPerubahan: -3.75 }),
+      });
+      await fetchDashboard('manual');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Gagal menjalankan simulasi saham merah.'));
+    } finally {
+      setSimulating(false);
     }
   };
 
@@ -162,7 +231,7 @@ export const DashboardPage: React.FC = () => {
         <p className="text-sm text-[#6B6257] mt-1">{error}</p>
         <button
           type="button"
-          onClick={() => fetchDashboard(true)}
+          onClick={() => fetchDashboard('initial')}
           className="mt-4 bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-sm px-4 py-2 rounded-xl transition"
         >
           Coba Muat Ulang
@@ -184,7 +253,7 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#231F1A]">
             Dashboard Keuangan & Portofolio
@@ -194,14 +263,36 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[#6B6257] bg-white border border-[#E7DCC6] px-3 py-1.5 rounded-full self-start sm:self-auto">
-          <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-ping" />
-          <span>
-            Auto-Update 10s ·{' '}
-            <strong className="text-[#231F1A] tabular-nums">
-              {new Date(summary.lastUpdated).toLocaleTimeString('id-ID')}
-            </strong>
-          </span>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 text-xs text-[#6B6257] bg-white border border-[#E7DCC6] px-3 py-1.5 rounded-full">
+            <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-ping" />
+            <span>
+              Auto-Update 10s ·{' '}
+              <strong className="text-[#231F1A] tabular-nums">
+                {new Date(summary.lastUpdated).toLocaleTimeString('id-ID')}
+              </strong>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => fetchDashboard('manual')}
+            disabled={refreshing}
+            className="text-xs font-semibold bg-white hover:bg-[#FFFDF4] border border-[#E7DCC6] text-[#231F1A] px-3 py-1.5 rounded-full transition disabled:opacity-50"
+          >
+            {refreshing ? 'Menyegarkan...' : '↻ Sync Sekarang'}
+          </button>
+
+          {!summary.adaSahamMerah && (
+            <button
+              type="button"
+              onClick={handleSimulasiMerah}
+              disabled={simulating}
+              className="text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-[#DC2626] px-3 py-1.5 rounded-full transition disabled:opacity-50"
+            >
+              {simulating ? 'Simulasi...' : 'Simulasi Saham Turun'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -366,6 +457,7 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <AlokasiPieChart
           alokasiProgress={summary.periodeAktif?.alokasiProgress ?? []}
+          periodeAktifId={summary.periodeAktif?.id ?? null}
         />
 
         <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5">
@@ -374,11 +466,18 @@ export const DashboardPage: React.FC = () => {
               <h3 className="text-base font-bold text-[#231F1A]">
                 Indeks & Pergerakan Saham Bulan Ini
               </h3>
-              <p className="text-xs text-[#6B6257]">
-                {selectedKode
-                  ? `${selectedKode} — ${activeNamaEmiten}`
-                  : 'Belum ada emiten saham terpilih'}
-              </p>
+              {selectedKode ? (
+                <Link
+                  to={`/saham/${encodeURIComponent(selectedKode)}`}
+                  className="text-xs text-[#B45309] hover:underline font-medium"
+                >
+                  {selectedKode} — {activeNamaEmiten} →
+                </Link>
+              ) : (
+                <p className="text-xs text-[#6B6257]">
+                  Belum ada emiten saham terpilih
+                </p>
+              )}
             </div>
 
             {selectedKode && (
@@ -392,6 +491,23 @@ export const DashboardPage: React.FC = () => {
                   >
                     {portofolio.map((item, idx) => (
                       <option key={item.sahamId} value={idx}>
+                        {item.kode.replace('.JK', '')}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {portofolio.length === 0 && watchlistGrafik.length > 1 && (
+                  <select
+                    value={selectedWatchlistIdx % watchlistGrafik.length}
+                    onChange={(e) =>
+                      setSelectedWatchlistIdx(Number(e.target.value))
+                    }
+                    aria-label="Pilih saham watchlist"
+                    className="text-xs bg-[#FAF5E8] border border-[#E7DCC6] rounded-lg px-2 py-1 text-[#231F1A] font-semibold"
+                  >
+                    {watchlistGrafik.map((item, idx) => (
+                      <option key={item.kode} value={idx}>
                         {item.kode.replace('.JK', '')}
                       </option>
                     ))}
@@ -442,7 +558,11 @@ export const DashboardPage: React.FC = () => {
                     width={60}
                   />
                   <Tooltip
-                    formatter={(val: number) => [formatRupiah(val), 'Harga']}
+                    formatter={(val) => {
+                      const numVal =
+                        typeof val === 'number' ? val : Number(val ?? 0);
+                      return [formatRupiah(numVal), 'Harga'];
+                    }}
                     contentStyle={{
                       backgroundColor: '#FFFDF4',
                       borderColor: '#E7DCC6',
