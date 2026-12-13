@@ -16,6 +16,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { BudgetHpBar } from '../components/BudgetHpBar';
 import { KategoriPixelIcon, PixelPiggyLogo } from '../components/PixelIcons';
+import { getStatusPeriodeVariant, PriceTagBadge } from '../components/PriceTagBadge';
 import {
   ApiClientError,
   apiFetch,
@@ -28,7 +29,6 @@ import {
   LogAktivitasItem,
   PaginationMeta,
   PeriodeDetailData,
-  StatusPeriode,
 } from '../types/contracts';
 
 interface EditableAlokasiRow {
@@ -38,14 +38,6 @@ interface EditableAlokasiRow {
   batasAlokasi: number;
   terpakai: number;
 }
-
-const STATUS_STYLE: Record<StatusPeriode, string> = {
-  DRAFT: 'bg-[#FEF3C7] text-[#92400E] border-[#F5D06B]',
-  AKTIF: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',
-  SELESAI_SURPLUS: 'bg-[#FEF08A] text-[#854D0E] border-[#EAB308]',
-  SELESAI_DEFISIT: 'bg-[#FEE2E2] text-[#DC2626] border-[#FCA5A5]',
-  DIBATALKAN: 'bg-stone-100 text-stone-600 border-stone-300',
-};
 
 type LogEntitasFilter = '' | 'PeriodeBulanan' | 'TransaksiKeuangan';
 
@@ -328,11 +320,9 @@ export function PeriodeDetailPage() {
               <h1 className="text-2xl font-extrabold text-[#231F1A]">
                 {formatNamaBulan(detail.bulan, detail.tahun)}
               </h1>
-              <span
-                className={`rounded border px-2 py-0.5 text-[11px] font-extrabold ${STATUS_STYLE[detail.status]}`}
-              >
+              <PriceTagBadge variant={getStatusPeriodeVariant(detail.status)} size="sm">
                 {detail.status}
-              </span>
+              </PriceTagBadge>
             </div>
             {detail.catatan && (
               <p className="mt-0.5 text-xs text-[#6B6257]">{detail.catatan}</p>
@@ -387,10 +377,10 @@ export function PeriodeDetailPage() {
             )}
 
             {!isEditable && (
-              <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#D4BC8E] bg-white px-3.5 py-1.5 text-xs font-bold text-[#6B6257]">
+              <PriceTagBadge variant="neutral" size="md">
                 <Lock className="h-3.5 w-3.5" />
-                Status Final (Read-Only)
-              </span>
+                <span>Status Final (Read-Only)</span>
+              </PriceTagBadge>
             )}
           </div>
         </div>
@@ -601,9 +591,9 @@ export function PeriodeDetailPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-[#231F1A]">{row.nama}</span>
                           {isOver && (
-                            <span className="rounded border border-red-300 bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#DC2626]">
-                              [OVER-BUDGET]
-                            </span>
+                            <PriceTagBadge variant="danger" size="xs">
+                              OVER-BUDGET
+                            </PriceTagBadge>
                           )}
                           <span className="text-xs text-[#6B6257] tabular-nums">
                             (Terpakai:{' '}
@@ -754,9 +744,9 @@ export function PeriodeDetailPage() {
                     className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full border-2 border-[#C79229] bg-[#FFFDF4]"
                   />
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded border border-[#E5C98B] bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                    <PriceTagBadge variant="amber" size="xs">
                       {log.aksi}
-                    </span>
+                    </PriceTagBadge>
                     <span className="text-[#231F1A]">{log.detail}</span>
                   </div>
                   <span className="shrink-0 text-xs tabular-nums text-[#6B6257]">

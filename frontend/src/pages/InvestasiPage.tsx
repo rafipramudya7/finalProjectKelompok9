@@ -24,6 +24,7 @@ import {
   PixelCloverIcon,
   SemanggiSprite,
 } from '../components/PixelIcons';
+import { PriceTagBadge } from '../components/PriceTagBadge';
 import { ApiClientError, apiFetch, formatRupiah, formatTanggalWaktu } from '../lib/api';
 import type {
   DompetTabungan,
@@ -499,10 +500,10 @@ export function InvestasiPage() {
                 Celengan &amp; Investasi Saham IDX
               </h1>
               {ringkasanPortofolio.jumlahMerah > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-bold text-[#DC2626] tabular-nums">
+                <PriceTagBadge variant="danger" size="sm" className="tabular-nums">
                   <AlarmMerahSprite className="h-4 w-4" />
                   <span>{ringkasanPortofolio.jumlahMerah} Saham Merah</span>
-                </span>
+                </PriceTagBadge>
               )}
             </div>
             <p className="mt-0.5 text-sm text-[#6B6257]">
@@ -615,9 +616,9 @@ export function InvestasiPage() {
                           Saldo Celengan
                         </span>
                         {arahTransfer === 'CELENGAN_KE_INVESTASI' && (
-                          <span className="rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E]">
+                          <PriceTagBadge variant="amber" size="xs">
                             SUMBER
-                          </span>
+                          </PriceTagBadge>
                         )}
                       </div>
                       <p className="mt-1 truncate text-2xl font-extrabold text-[#231F1A] tabular-nums sm:text-3xl">
@@ -658,9 +659,9 @@ export function InvestasiPage() {
                           Saldo Investasi
                         </span>
                         {arahTransfer === 'INVESTASI_KE_CELENGAN' && (
-                          <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-bold text-[#15803D]">
+                          <PriceTagBadge variant="success" size="xs">
                             SUMBER
-                          </span>
+                          </PriceTagBadge>
                         )}
                       </div>
                       <p className="mt-1 truncate text-2xl font-extrabold text-[#231F1A] tabular-nums sm:text-3xl">
@@ -907,12 +908,10 @@ export function InvestasiPage() {
                             <span className="text-base font-extrabold text-[#231F1A]">
                               {item.saham.kode}
                             </span>
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
-                                item.isMerah
-                                  ? 'bg-[#FEE2E2] text-[#DC2626]'
-                                  : 'bg-[#DCFCE7] text-[#15803D]'
-                              }`}
+                            <PriceTagBadge
+                              variant={item.isMerah ? 'danger' : 'success'}
+                              size="xs"
+                              className="tabular-nums"
                             >
                               {item.isMerah ? (
                                 <TrendingDown className="h-3.5 w-3.5" />
@@ -920,11 +919,11 @@ export function InvestasiPage() {
                                 <TrendingUp className="h-3.5 w-3.5" />
                               )}
                               <span>{formatPersen(item.saham.persenPerubahan)}</span>
-                            </span>
+                            </PriceTagBadge>
                             {item.isMerah && (
-                              <span className="rounded bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-white">
-                                Merah Hari Ini
-                              </span>
+                              <PriceTagBadge variant="dangerSolid" size="xs">
+                                MERAH HARI INI
+                              </PriceTagBadge>
                             )}
                           </div>
                           <p className="mt-0.5 text-xs font-medium text-[#6B6257]">
@@ -1457,27 +1456,21 @@ export function InvestasiPage() {
                           <span className="block text-xs text-[#6B6257]">{tx.saham.nama}</span>
                         </td>
                         <td className="px-3 py-3">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-extrabold ${
-                              tx.tipe === 'BELI'
-                                ? 'bg-[#DCFCE7] text-[#15803D]'
-                                : 'bg-[#FEF3C7] text-[#92400E]'
-                            }`}
+                          <PriceTagBadge
+                            variant={tx.tipe === 'BELI' ? 'success' : 'amber'}
+                            size="xs"
                           >
                             <PixelCloverIcon className="h-3.5 w-3.5" />
                             <span>{tx.tipe}</span>
-                          </span>
+                          </PriceTagBadge>
                         </td>
                         <td className="px-3 py-3">
-                          <span
-                            className={`inline-block rounded-md border px-2 py-0.5 text-xs font-bold ${
-                              tx.tujuanDana === 'CELENGAN'
-                                ? 'border-[#EBD89B] bg-[#FFFDF4] text-[#92400E]'
-                                : 'border-[#C7D9AE] bg-[#F4FAEE] text-[#15803D]'
-                            }`}
+                          <PriceTagBadge
+                            variant={tx.tujuanDana === 'CELENGAN' ? 'amber' : 'success'}
+                            size="xs"
                           >
                             {tx.tujuanDana === 'CELENGAN' ? 'CELENGAN' : 'SALDO_INVESTASI'}
-                          </span>
+                          </PriceTagBadge>
                         </td>
                         <td className="px-3 py-3 text-right font-bold text-[#231F1A] tabular-nums">
                           {tx.jumlahLot} lot

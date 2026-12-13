@@ -20,6 +20,7 @@ import {
   KategoriPixelIcon,
   KoinEmasSprite,
 } from '../components/PixelIcons';
+import { PriceTagBadge } from '../components/PriceTagBadge';
 import { TransaksiModal, TransaksiQuickForm } from '../components/TransaksiModal';
 import { apiFetch, formatNamaBulan, formatRupiah, formatTanggalWaktu } from '../lib/api';
 import {
@@ -697,10 +698,10 @@ export function TransaksiListPage() {
                               {tx.judul}
                             </p>
                             {tx.isOverBudget && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-[#FEE2E2] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#DC2626]">
+                              <PriceTagBadge variant="danger" size="xs">
                                 <AlarmMerahSprite className="h-3.5 w-3.5" />
                                 <span>OVER BUDGET</span>
-                              </span>
+                              </PriceTagBadge>
                             )}
                           </div>
 
@@ -717,9 +718,9 @@ export function TransaksiListPage() {
                             {tx.periode && (
                               <>
                                 <span>·</span>
-                                <span className="rounded bg-[#FAF5E8] px-1.5 py-0.5 text-[11px] font-semibold text-[#6B6257]">
+                                <PriceTagBadge variant="neutral" size="xs">
                                   {formatNamaBulan(tx.periode.bulan, tx.periode.tahun)}
-                                </span>
+                                </PriceTagBadge>
                               </>
                             )}
                           </div>
@@ -727,12 +728,9 @@ export function TransaksiListPage() {
                           {txTags.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {txTags.map(({ tag }) => (
-                                <span
-                                  key={tag.id}
-                                  className="rounded-full border border-[#E7DCC6] bg-[#FAF5E8] px-2 py-0.5 text-[11px] font-semibold text-[#6B6257]"
-                                >
+                                <PriceTagBadge key={tag.id} variant="amber" size="xs">
                                   #{tag.nama}
-                                </span>
+                                </PriceTagBadge>
                               ))}
                             </div>
                           )}

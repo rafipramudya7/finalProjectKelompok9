@@ -1,5 +1,5 @@
 import { Bell, CalendarDays, LayoutDashboard, Plus, Receipt, TrendingUp } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import type { NotifikasiItem } from '../types/contracts';
@@ -18,6 +18,8 @@ export function Layout() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showTxModal, setShowTxModal] = useState(false);
   const [outletRefreshKey, setOutletRefreshKey] = useState(0);
+  const [navVisible, setNavVisible] = useState(true);
+  const lastScrollYRef = useRef(0);
 
   const fetchUnreadNotif = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -35,6 +37,37 @@ export function Layout() {
     void fetchUnreadNotif(controller.signal);
     return () => controller.abort();
   }, [location.pathname, fetchUnreadNotif]);
+
+  useEffect(() => {
+    setNavVisible(true);
+    lastScrollYRef.current = window.scrollY;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollYRef.current;
+
+      if (currentY <= 48) {
+        setNavVisible(true);
+        lastScrollYRef.current = currentY;
+        return;
+      }
+
+      if (delta > 6 && currentY > 80) {
+        setNavVisible(false);
+        lastScrollYRef.current = currentY;
+      } else if (delta < -6) {
+        setNavVisible(true);
+        lastScrollYRef.current = currentY;
+      } else if (Math.abs(delta) > 4) {
+        lastScrollYRef.current = currentY;
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#FAF5E8] text-[#231F1A]">
@@ -98,45 +131,44 @@ export function Layout() {
         </div>
       </div>
 
-      <header className="sticky top-0 z-30 border-b-2 border-[#D4BC8E] bg-[#FFFDF6]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <PixelPiggyLogo className="h-9 w-9" />
-            <div>
-              <span className="text-lg font-extrabold tracking-tight text-[#231F1A]">
-                Saku<span className="text-[#D97706]">Sangu</span>
-              </span>
-              <p className="hidden text-[11px] font-medium text-[#6B6257] sm:block">
-                Sangu, Celengan &amp; Saham IDX
-              </p>
-            </div>
+      <header
+        className={`fixed inset-x-0 top-3 sm:top-4 z-40 px-3 sm:px-6 transition-all duration-300 ease-out ${
+          navVisible
+            ? 'translate-y-0 opacity-100'
+            : '-translate-y-28 opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 sm:gap-4 rounded-[28px] md:rounded-full border border-[#E7DCC6]/90 bg-white/92 px-3.5 py-2 sm:px-5 sm:py-2.5 shadow-[0_10px_30px_rgba(74,43,24,0.12)] backdrop-blur-md">
+          <Link to="/" className="flex items-center gap-2.5 pl-1">
+            <PixelPiggyLogo className="h-8 w-8 sm:h-9 sm:w-9" />
+            <span className="text-base sm:text-lg font-extrabold tracking-tight text-[#231F1A]">
+              Saku<span className="text-[#D97706]">Sangu</span>
+            </span>
           </Link>
 
-          <nav className="flex flex-wrap items-center gap-1.5">
+          <nav className="order-3 flex w-full items-center justify-center gap-1 border-t border-[#F0E6D2] pt-1.5 md:order-2 md:w-auto md:border-t-0 md:pt-0 sm:gap-2">
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition-colors ${
+                  `relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm transition-colors ${
                     isActive
-                      ? 'border border-[#D4AF5B] bg-[#F9E3A0] font-bold text-[#4A2B18] shadow-[1px_1px_0_#D4BC8E]'
-                      : 'border border-transparent font-medium text-[#6B6257] hover:bg-[#FAF5E8] hover:text-[#231F1A]'
+                      ? 'font-bold text-[#B45309]'
+                      : 'font-medium text-[#5C5347] hover:bg-[#FAF5E8] hover:text-[#231F1A]'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     <span>{label}</span>
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute -right-2 -top-2"
-                      >
-                        <PixelCloverIcon className="h-4 w-4" />
-                      </span>
+                        className="pointer-events-none absolute bottom-0 left-1/2 h-[2.5px] w-7 -translate-x-1/2 rounded-full bg-[#F5B700]"
+                      />
                     )}
                   </>
                 )}
@@ -144,32 +176,39 @@ export function Layout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShowTxModal(true)}
-              className="pixel-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Catat Transaksi</span>
-            </button>
+          <div className="order-2 flex items-center gap-2 md:order-3">
             <Link
               to="/transaksi?overBudget=true"
               title="Cek Alarm Over-Budget"
-              className="pixel-btn-subtle relative inline-flex h-9 w-9 items-center justify-center text-[#6B6257] hover:text-[#92400E]"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E7DCC6]/90 bg-[#FAF5E8]/90 text-[#6B6257] transition-colors hover:bg-[#F5EBD6] hover:text-[#92400E]"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full border border-[#4A2B18] bg-[#DC2626] px-1 text-[10px] font-extrabold text-white tabular-nums">
+                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full border border-white bg-[#DC2626] px-1 text-[10px] font-extrabold text-white tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </Link>
+            <button
+              type="button"
+              onClick={() => setShowTxModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B700] px-3.5 py-2 text-xs font-bold text-[#3B1E0D] shadow-[0_4px_12px_rgba(245,183,0,0.34)] transition hover:bg-[#E5A800] active:translate-y-0.5 sm:px-4 sm:text-sm"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Catat Transaksi</span>
+              <span className="sm:hidden">Catat</span>
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main
+        className={
+          location.pathname === '/'
+            ? 'relative z-10 w-full'
+            : 'relative z-10 mx-auto max-w-6xl px-4 pb-8 pt-28 md:pt-24 sm:px-6'
+        }
+      >
         <Outlet key={outletRefreshKey} />
       </main>
 

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SahamChart } from '../components/SahamChart';
 import { SemanggiSprite } from '../components/PixelIcons';
+import { PriceTagBadge } from '../components/PriceTagBadge';
 import { ApiClientError, apiFetch, formatRupiah } from '../lib/api';
 import type { PortofolioSaham, Saham, SahamHistoriPoint } from '../types/contracts';
 
@@ -211,9 +212,9 @@ export function SahamDetailPage() {
           <div className="flex items-start gap-4">
             <SemanggiSprite className="h-12 w-12 shrink-0" />
             <div>
-              <span className="inline-flex rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-bold text-[#92400E]">
+              <PriceTagBadge variant="amber" size="sm">
                 Saham IDX
-              </span>
+              </PriceTagBadge>
               <h1 className="mt-2 text-2xl font-extrabold text-[#231F1A]">{saham.kode}</h1>
               <p className="mt-1 text-sm font-semibold text-[#6B6257]">{saham.nama}</p>
               <p className="mt-1 text-xs text-[#8A8175]">{saham.sektor || 'Sektor belum tersedia'}</p>
@@ -243,14 +244,18 @@ export function SahamDetailPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6257]">
               Perubahan hari ini
             </p>
-            <p
-              className={`mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${
-                isMerah ? 'bg-[#FEE2E2] text-[#DC2626]' : 'bg-[#DCFCE7] text-[#15803D]'
-              }`}
-            >
-              {isMerah ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
-              {formatRupiah(saham.perubahanHarian)} ({formatPersen(saham.persenPerubahan)})
-            </p>
+            <div className="mt-2">
+              <PriceTagBadge
+                variant={isMerah ? 'danger' : 'success'}
+                size="md"
+                className="tabular-nums"
+              >
+                {isMerah ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                <span>
+                  {formatRupiah(saham.perubahanHarian)} ({formatPersen(saham.persenPerubahan)})
+                </span>
+              </PriceTagBadge>
+            </div>
           </div>
         </div>
         {syncError && (
@@ -275,13 +280,13 @@ export function SahamDetailPage() {
               </div>
             </div>
             {monthChange !== null && (
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold tabular-nums ${
-                  monthChange < 0 ? 'bg-[#FEE2E2] text-[#DC2626]' : 'bg-[#DCFCE7] text-[#15803D]'
-                }`}
+              <PriceTagBadge
+                variant={monthChange < 0 ? 'danger' : 'success'}
+                size="sm"
+                className="tabular-nums"
               >
                 {formatPersen(monthChange)} bulan ini
-              </span>
+              </PriceTagBadge>
             )}
           </div>
           <div className="mt-5">

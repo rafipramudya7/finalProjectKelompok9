@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { DashboardSummary } from '../types/contracts';
+import { PriceTagBadge } from './PriceTagBadge';
 
 interface SahamCarouselCardProps {
   portofolio: DashboardSummary['portofolioSahamAktif'];
@@ -122,16 +123,14 @@ export const SahamCarouselCard: React.FC<SahamCarouselCardProps> = ({
               ({activeStock.jumlahLot} Lot)
             </span>
           </Link>
-          <span
-            className={`text-xs font-bold px-2 py-0.5 rounded-full tabular-nums ${
-              isDailyRed
-                ? 'bg-[#FEE2E2] text-[#DC2626]'
-                : 'bg-[#DCFCE7] text-[#15803D]'
-            }`}
+          <PriceTagBadge
+            variant={isDailyRed ? 'danger' : 'success'}
+            size="sm"
+            className="shrink-0 tabular-nums"
           >
             {activeStock.persenPerubahan >= 0 ? '+' : ''}
             {activeStock.persenPerubahan.toFixed(2)}%
-          </span>
+          </PriceTagBadge>
         </div>
 
         <p className="text-xs text-[#6B6257] truncate">{activeStock.nama}</p>

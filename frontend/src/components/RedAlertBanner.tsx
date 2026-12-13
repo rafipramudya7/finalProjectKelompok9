@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { DashboardSummary } from '../types/contracts';
+import { PriceTagBadge } from './PriceTagBadge';
 
 interface RedAlertBannerProps {
   adaSahamMerah: boolean;
@@ -39,9 +40,9 @@ export const RedAlertBanner: React.FC<RedAlertBannerProps> = ({
               <span className="font-bold tracking-wide uppercase text-sm">
                 Peringatan Saham Merah Hari Ini ({sahamMerahHariIni.length} Emiten Turun)
               </span>
-              <span className="text-xs bg-white text-[#DC2626] font-bold px-2 py-0.5 rounded-full animate-pulse">
+              <PriceTagBadge variant="whiteRed" size="sm" className="animate-pulse">
                 LIVE ALERT
-              </span>
+              </PriceTagBadge>
             </div>
             <p className="text-sm text-red-100 mt-1">
               Terdeteksi penurunan harga pasar pada saham berikut. Segera evaluasi posisi portofolio Anda.
@@ -68,13 +69,13 @@ export const RedAlertBanner: React.FC<RedAlertBannerProps> = ({
             <span className="tabular-nums text-red-100">
               {formatRupiah(saham.hargaTerakhir)}
             </span>
-            <span className="font-bold bg-white text-[#DC2626] px-1.5 py-0.5 rounded tabular-nums">
+            <PriceTagBadge variant="whiteRed" size="xs" className="tabular-nums">
               {saham.persenPerubahan.toFixed(2)}%
-            </span>
+            </PriceTagBadge>
             {saham.dimilikiDiPortofolio && (
-              <span className="text-[11px] bg-amber-300 text-[#231F1A] font-semibold px-1.5 py-0.5 rounded">
+              <PriceTagBadge variant="goldStrong" size="xs">
                 Punya {saham.jumlahLot} Lot
-              </span>
+              </PriceTagBadge>
             )}
           </Link>
         ))}
