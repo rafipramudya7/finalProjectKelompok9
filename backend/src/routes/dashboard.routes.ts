@@ -39,7 +39,9 @@ router.get('/summary', async (_req: Request, res: Response, next: NextFunction) 
         const persenTerpakai =
           item.batasAlokasi > 0
             ? Number(((item.terpakai / item.batasAlokasi) * 100).toFixed(2))
-            : 0;
+            : item.terpakai > 0
+              ? 100
+              : 0;
 
         return {
           alokasiId: item.id,

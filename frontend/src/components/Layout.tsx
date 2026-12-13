@@ -1,9 +1,10 @@
 import { Bell, CalendarDays, LayoutDashboard, Plus, Receipt, TrendingUp } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import type { NotifikasiItem } from '../types/contracts';
 import { PixelCloverIcon, PixelPiggyLogo, PixelSparkleIcon } from './PixelIcons';
+import { TransaksiModal } from './TransaksiModal';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -13,26 +14,27 @@ const NAV_ITEMS = [
 ];
 
 export function Layout() {
-  const navigate = useNavigate();
   const location = useLocation();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [showTxModal, setShowTxModal] = useState(false);
+  const [outletRefreshKey, setOutletRefreshKey] = useState(0);
+
+  const fetchUnreadNotif = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const res = await apiFetch<NotifikasiItem[]>('/notifikasi?unreadOnly=true', { signal });
+      if (!signal?.aborted && Array.isArray(res.data)) {
+        setUnreadCount(res.data.length);
+      }
+    } catch {
+      // Navbar tetap berjalan normal apabila endpoint notifikasi sedang gagal
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    apiFetch<NotifikasiItem[]>('/notifikasi?unreadOnly=true')
-      .then((res) => {
-        if (!cancelled && Array.isArray(res.data)) {
-          setUnreadCount(res.data.length);
-        }
-      })
-      .catch(() => {
-        // Navbar tetap berjalan normal apabila endpoint notifikasi belum aktif
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [location.pathname]);
+    const controller = new AbortController();
+    void fetchUnreadNotif(controller.signal);
+    return () => controller.abort();
+  }, [location.pathname, fetchUnreadNotif]);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#FAF5E8] text-[#231F1A]">
@@ -145,7 +147,7 @@ export function Layout() {
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => navigate('/transaksi')}
+              onClick={() => setShowTxModal(true)}
               className="pixel-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 text-sm"
             >
               <Plus className="h-4 w-4" />
@@ -168,8 +170,18 @@ export function Layout() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <Outlet />
+        <Outlet key={outletRefreshKey} />
       </main>
+
+      <TransaksiModal
+        isOpen={showTxModal}
+        onClose={() => setShowTxModal(false)}
+        onSuccess={() => {
+          setShowTxModal(false);
+          setOutletRefreshKey((k) => k + 1);
+          void fetchUnreadNotif();
+        }}
+      />
     </div>
   );
 }

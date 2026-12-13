@@ -145,18 +145,20 @@ export const DashboardPage: React.FC = () => {
       return;
     }
 
-    apiFetch<SahamHistoriPoint[]>(
+    apiFetch<SahamHistoriPoint[] | { points: SahamHistoriPoint[] }>(
       `/saham/${encodeURIComponent(selectedKode)}/histori?range=1mo`,
       { signal: controller.signal }
     )
       .then((res) => {
-        if (
-          !controller.signal.aborted &&
-          Array.isArray(res.data) &&
-          res.data.length > 0
-        ) {
+        const rawPoints = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.points)
+            ? res.data.points
+            : [];
+
+        if (!controller.signal.aborted && rawPoints.length > 0) {
           setHistoriPoints(
-            res.data.map((pt) => ({
+            rawPoints.map((pt) => ({
               tanggal: pt.tanggal,
               harga: pt.harga ?? pt.close,
             }))
