@@ -312,15 +312,6 @@ export function TransaksiQuickForm({
         </button>
       </div>
 
-      {tipe === 'PEMASUKAN_TAMBAHAN' && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-xs text-[#15803D]">
-          <KoinEmasSprite className="h-6 w-6 shrink-0" />
-          <p>
-            <strong>Pemasukan Dadakan / Tambahan</strong> tidak memerlukan kategori alokasi dan
-            langsung menambah total dana tersedia bulan aktif!
-          </p>
-        </div>
-      )}
 
       {/* Feedback Sukses / Error */}
       {successNotice && (
@@ -474,12 +465,11 @@ export function TransaksiQuickForm({
             <div className="mt-2 flex items-start gap-2 rounded-xl border border-red-300 bg-[#FEE2E2] p-2.5 text-xs text-[#991B1B]">
               <AlarmMerahSprite className="h-5 w-5 shrink-0" />
               <div>
-                <p className="font-bold">Peringatan Over-Budget!</p>
+                <p className="font-bold">Peringatan Melebihi Budget</p>
                 <p className="tabular-nums">
                   Total terpakai akan menjadi{' '}
                   <strong>{formatRupiah(selectedAlokasi.terpakai + parsedNominal)}</strong> dari batas{' '}
-                  <strong>{formatRupiah(selectedAlokasi.batasAlokasi)}</strong> dan akan memicu
-                  Alarm Notifikasi.
+                  <strong>{formatRupiah(selectedAlokasi.batasAlokasi)}</strong>
                 </p>
               </div>
             </div>

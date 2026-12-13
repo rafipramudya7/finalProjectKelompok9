@@ -312,22 +312,14 @@ export function TransaksiDetailPage() {
       <section className="pixel-card-ivory p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
           <div className="flex items-start gap-4">
-            <div
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 ${
-                isPemasukan
-                  ? 'border-[#86EFAC] bg-[#F0FDF4]'
-                  : transaksi.isOverBudget
-                    ? 'border-red-300 bg-[#FEF2F2]'
-                    : 'border-[#E7DCC6] bg-white'
-              }`}
-            >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center">
               {isPemasukan ? (
-                <KoinEmasSprite className="h-10 w-10" />
+                <KoinEmasSprite className="h-11 w-11" />
               ) : (
                 <KategoriPixelIcon
                   nama={kategoriNama}
                   warna={kategoriWarna}
-                  className="h-10 w-10"
+                  className="h-11 w-11"
                 />
               )}
             </div>

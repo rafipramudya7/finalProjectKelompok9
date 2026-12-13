@@ -98,24 +98,21 @@ export function WelcomeHero({ onEnterDashboard }: WelcomeHeroProps) {
 
       {/* Judul & Subjudul di Tengah Atas Langit Biru */}
       <div className="relative z-10 mx-auto max-w-3xl px-4">
-        <h1 className="text-3xl font-extrabold uppercase tracking-tight text-[#1E140B] drop-shadow-[0_2px_0_rgba(255,255,255,0.75)] sm:text-4xl md:text-[44px] md:leading-tight">
-          SAKUSANGU: TABUNG &amp; INVESTASI
+        <h1 className="text-5xl font-extrabold uppercase tracking-tight text-[#1E140B] drop-shadow-[0_2px_0_rgba(255,255,255,0.75)] sm:text-6xl md:text-[72px] md:leading-tight">
+          SAKUSANGU
         </h1>
         <p className="mt-2 text-lg font-extrabold text-[#1E140B] drop-shadow-[0_2px_0_rgba(255,255,255,0.7)] sm:text-2xl">
-          Mulai Catat Sangu &amp; Celenganmu!
+          Web Dashboard pencatat portofolio
         </p>
-        <p className="mt-2.5 inline-flex items-center gap-1.5 text-sm font-bold text-[#1E140B] drop-shadow-[0_1.5px_0_rgba(255,255,255,0.75)] transition-transform duration-200 group-hover:translate-y-0.5 sm:text-base">
-          <span>Klik banner untuk masuk ke Dashboard Utama</span>
-          <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-        </p>
+
       </div>
 
       {/* Panggung Celengan Babi di Atas Rumput Hutan Pixel */}
-      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center justify-end px-4 pb-[13vh] sm:pb-[14vh] md:pb-[15vh]">
+      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center justify-end px-4 pb-[8vh] sm:pb-[9vh] md:pb-[10vh]">
         {/* Koin Raksasa Mengambang di Atas Celengan */}
         <div className="relative flex flex-col items-center">
           <div className="animate-coin-bob relative z-20 -mb-2 transition-transform duration-300 group-hover:translate-y-2">
-            <GiantGoldCoinSprite className="h-24 w-24 drop-shadow-[0_8px_14px_rgba(30,20,11,0.3)] sm:h-32 sm:w-32" />
+            <GiantGoldCoinSprite className="h-24 w-24 drop-shadow-[0_8px_14px_rgba(30,20,11,0.3)] sm:h-18 sm:w-18" />
           </div>
 
           <div

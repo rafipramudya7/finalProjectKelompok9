@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { DashboardSummary } from '../types/contracts';
+import { AlarmMerahSprite } from './PixelIcons';
 import { PriceTagBadge } from './PriceTagBadge';
 
 interface RedAlertBannerProps {
@@ -30,22 +31,21 @@ export const RedAlertBanner: React.FC<RedAlertBannerProps> = ({
     >
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-start gap-3">
-          <img
-            src="/assets/sprites/alarm-merah.jpg"
+          <AlarmMerahSprite
             alt="Alarm Merah"
-            className="w-10 h-10 rounded-lg object-cover border border-red-200 animate-pulse shrink-0"
+            className="w-10 h-10 animate-pulse shrink-0"
           />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold tracking-wide uppercase text-sm">
-                Peringatan Saham Merah Hari Ini ({sahamMerahHariIni.length} Emiten Turun)
+                 Saham Merah Hari Ini ({sahamMerahHariIni.length} Emiten Turun)
               </span>
               <PriceTagBadge variant="whiteRed" size="sm" className="animate-pulse">
-                LIVE ALERT
+                Boncos hari ini lekk 
               </PriceTagBadge>
             </div>
             <p className="text-sm text-red-100 mt-1">
-              Terdeteksi penurunan harga pasar pada saham berikut. Segera evaluasi posisi portofolio Anda.
+              Ada beberapa saham yang lagi turun , coba analis saham tersebut
             </p>
           </div>
         </div>
@@ -54,7 +54,7 @@ export const RedAlertBanner: React.FC<RedAlertBannerProps> = ({
           to="/investasi"
           className="self-start md:self-center shrink-0 bg-white text-[#DC2626] hover:bg-red-50 font-semibold text-xs px-3.5 py-2 rounded-lg transition"
         >
-          Cek Portofolio →
+         Detail Portofolio
         </Link>
       </div>
 

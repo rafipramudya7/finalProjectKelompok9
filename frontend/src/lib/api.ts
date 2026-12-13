@@ -1,7 +1,16 @@
 import { ApiErrorResponse, ApiSuccess, ApiValidationError, PaginationMeta } from '../types/contracts';
 
+const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const isRemoteHost =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1' &&
+  window.location.hostname !== '[::1]';
+
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api'
+  isRemoteHost && (!configuredBaseUrl || configuredBaseUrl.includes('localhost'))
+    ? '/api'
+    : configuredBaseUrl || '/api'
 ).replace(/\/+$/, '');
 
 export class ApiClientError extends Error {
