@@ -26,7 +26,7 @@ export function WelcomeHero({ onEnterDashboard }: WelcomeHeroProps) {
       onClick={onEnterDashboard}
       onKeyDown={handleKeyDown}
       aria-label="Klik banner untuk masuk ke Dashboard Utama SakuSangu"
-      className="group relative flex min-h-[calc(100vh-64px)] w-full cursor-pointer select-none flex-col items-center justify-between overflow-hidden bg-[#FFF6DE] pt-10 text-center md:pt-14"
+      className="group relative flex min-h-screen w-full cursor-pointer select-none flex-col items-center justify-between overflow-hidden bg-[#FFF6DE] pt-28 text-center sm:pt-28 md:pt-32"
     >
       {/* Latar Belakang Wave Sunset Berlapis (Sesuai Mockup Welcome) */}
       <svg

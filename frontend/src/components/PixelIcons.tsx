@@ -5,6 +5,7 @@ interface SpriteProps {
 
 const PIXEL_IMG_BASE = 'object-contain mix-blend-multiply [image-rendering:pixelated]';
 const PIXEL_TRANSPARENT_BASE = 'object-contain [image-rendering:pixelated]';
+const CRISP_SPRITE_BASE = 'object-contain';
 
 export function KoinEmasSprite({ className = 'w-8 h-8', alt = 'Koin Emas SakuSangu' }: SpriteProps) {
   return (
@@ -19,9 +20,9 @@ export function KoinEmasSprite({ className = 'w-8 h-8', alt = 'Koin Emas SakuSan
 export function CelenganSprite({ className = 'w-10 h-10', alt = 'Celengan Babi Pixel SakuSangu' }: SpriteProps) {
   return (
     <img
-      src="/assets/sprites/logo-babi-pixel.png"
+      src="/assets/sprites/babi-welcome-pixel.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -69,9 +70,9 @@ export function HeroSceneSprite({ className = 'h-28 md:h-36 w-auto', alt = 'Ilus
 export function PixelPiggyLogo({ className = 'w-9 h-9', alt = 'Logo Babi Pixel SakuSangu' }: SpriteProps) {
   return (
     <img
-      src="/assets/sprites/logo-babi-pixel.png"
+      src="/assets/sprites/babi-welcome-pixel.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -81,7 +82,7 @@ export function WelcomePiggySprite({ className = 'w-64 h-auto', alt = 'Celengan 
     <img
       src="/assets/sprites/babi-welcome-pixel.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -91,7 +92,7 @@ export function GiantGoldCoinSprite({ className = 'w-28 h-28', alt = 'Koin Emas 
     <img
       src="/assets/sprites/koin-babi-emas.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }

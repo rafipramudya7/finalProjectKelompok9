@@ -78,9 +78,12 @@ export const DashboardPage: React.FC = () => {
   const dashboardSectionRef = useRef<HTMLDivElement | null>(null);
 
   const handleEnterDashboard = useCallback(() => {
-    dashboardSectionRef.current?.scrollIntoView({
+    const el = dashboardSectionRef.current;
+    if (!el) return;
+    const targetTop = Math.ceil(el.getBoundingClientRect().top + window.scrollY) + 2;
+    window.scrollTo({
+      top: targetTop,
       behavior: 'smooth',
-      block: 'start',
     });
   }, []);
 
@@ -228,7 +231,7 @@ export const DashboardPage: React.FC = () => {
       <div
         ref={dashboardSectionRef}
         id="dashboard-utama"
-        className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6 scroll-mt-16"
+        className="relative z-10 mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-6"
       >
         {loading && !summary ? (
           <div className="space-y-6 animate-pulse">
