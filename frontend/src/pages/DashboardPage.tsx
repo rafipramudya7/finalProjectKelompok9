@@ -19,23 +19,30 @@ import { RedAlertBanner } from '../components/RedAlertBanner';
 import { AlokasiPieChart } from '../components/AlokasiPieChart';
 import { SahamCarouselCard } from '../components/SahamCarouselCard';
 import { WelcomeHero } from '../components/WelcomeHero';
-import { CelenganSprite } from '../components/PixelIcons';
+import {
+  CelenganSprite,
+  CloverPixelSprite,
+  GiantGoldCoinSprite,
+  MiniGoldCoinSprite,
+  PixelSparkleIcon,
+  WelcomePiggySprite,
+} from '../components/PixelIcons';
 import { PriceTagBadge } from '../components/PriceTagBadge';
 
-const NAMA_BULAN = [
+const NAMA_BULAN_SINGKAT = [
   '',
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
   'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
 ];
 
 const LABEL_STATUS: Record<StatusPeriode, string> = {
@@ -322,79 +329,211 @@ export const DashboardPage: React.FC = () => {
         sahamMerahHariIni={summary.sahamMerahHariIni}
       />
 
-      <div className="bg-[#FFFDF4] border border-[#EBD89B] rounded-2xl shadow-sm p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            {summary.periodeAktif ? (
-              <>
-                <PriceTagBadge variant="amber" size="md">
-                  Periode Aktif: {NAMA_BULAN[summary.periodeAktif.bulan]}{' '}
-                  {summary.periodeAktif.tahun}
-                </PriceTagBadge>
+      {(() => {
+        const periode = summary.periodeAktif;
+        const totalDana = periode
+          ? Math.max(1, periode.sanguBulanan + periode.totalPemasukanTambahan)
+          : 1;
+        const persenSisa = periode
+          ? Math.max(0, Math.min(100, (periode.sisaDana / totalDana) * 100))
+          : 0;
+        const totalSegmen = 36;
+        const terisiSegmen = Math.round((persenSisa / 100) * totalSegmen);
+        const isLow = periode ? periode.sisaDana <= 0 || persenSisa < 15 : false;
 
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#6B6257]">
-                    Sisa Sangu Bulan Ini
-                  </p>
-                  <p
-                    className={`text-3xl sm:text-4xl font-extrabold tabular-nums mt-1 ${
-                      summary.periodeAktif.sisaDana < 0
-                        ? 'text-[#DC2626]'
-                        : 'text-[#231F1A]'
-                    }`}
-                  >
-                    {formatRupiah(summary.periodeAktif.sisaDana)}
-                  </p>
-                </div>
+        return (
+          <div className="pixel-card-ivory relative overflow-hidden p-5 sm:p-6">
+            {/* Latar Belakang Wave Hangat Sisi Kanan Card */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 640 240"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-y-0 right-0 h-full w-full opacity-55 md:w-[62%] md:opacity-95"
+            >
+              <path
+                d="M110 240 C 175 185, 220 95, 365 75 C 480 60, 565 18, 640 0 L 640 240 Z"
+                fill="#FCEAC0"
+              />
+              <path
+                d="M190 240 C 265 180, 325 130, 455 108 C 545 92, 600 45, 640 16 L 640 240 Z"
+                fill="#F9CC84"
+                opacity="0.72"
+              />
+              <path
+                d="M325 240 C 405 188, 470 158, 555 142 C 600 133, 625 105, 640 78 L 640 240 Z"
+                fill="#F2AE6B"
+                opacity="0.58"
+              />
+            </svg>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PriceTagBadge variant="neutral" size="md" className="tabular-nums">
-                    <span className="font-medium">Sangu Rutin:</span>
-                    <strong>{formatRupiah(summary.periodeAktif.sanguBulanan)}</strong>
-                  </PriceTagBadge>
-                  <PriceTagBadge variant="success" size="md" className="tabular-nums">
-                    Pemasukan Dadakan: +
-                    {formatRupiah(summary.periodeAktif.totalPemasukanTambahan)}
-                  </PriceTagBadge>
-                  <PriceTagBadge variant="neutral" size="md" className="tabular-nums">
-                    <span className="font-medium">Terpakai:</span>
-                    <strong className="text-[#231F1A]">
-                      {formatRupiah(summary.periodeAktif.totalPengeluaran)}
-                    </strong>
-                  </PriceTagBadge>
-                  <Link
-                    to={`/periode/${summary.periodeAktif.id}`}
-                    className="text-xs font-bold text-[#B45309] hover:underline ml-1"
-                  >
-                    Detail Periode →
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-base font-bold text-[#231F1A]">
-                  Belum Ada Periode Bulan Aktif
-                </p>
-                <p className="text-xs text-[#6B6257]">
-                  Buat atau aktifkan periode bulanan terlebih dahulu untuk mulai mencatat pengeluaran dan memantau alokasi anggaran.
-                </p>
-                <Link
-                  to="/periode"
-                  className="inline-flex items-center bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-xs px-4 py-2 rounded-xl transition"
-                >
-                  Kelola Periode Bulanan →
-                </Link>
+            <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+              <div className="min-w-0 flex-1 max-w-xl">
+                {periode ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-[#231F1A] sm:text-base">
+                        Sisa Sangu Bulan Ini · {NAMA_BULAN_SINGKAT[periode.bulan]}{' '}
+                        {periode.tahun}
+                      </p>
+                      <Link
+                        to={`/periode/${periode.id}`}
+                        className="text-xs font-bold text-[#B45309] hover:underline"
+                      >
+                        Detail Periode →
+                      </Link>
+                    </div>
+
+                    <p
+                      className={`mt-1 text-3xl font-extrabold tracking-tight tabular-nums sm:text-[42px] sm:leading-tight ${
+                        periode.sisaDana < 0 ? 'text-[#DC2626]' : 'text-[#1C1611]'
+                      }`}
+                    >
+                      {formatRupiah(periode.sisaDana)}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
+                      <div>
+                        <p className="text-xs font-medium text-[#6B6257]">Sangu</p>
+                        <p className="text-sm font-extrabold text-[#231F1A] tabular-nums sm:text-base">
+                          {formatRupiah(periode.sanguBulanan)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-[#6B6257]">Tambahan</p>
+                        <p className="text-sm font-extrabold text-[#16A34A] tabular-nums sm:text-base">
+                          +{formatRupiah(periode.totalPemasukanTambahan)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-[#6B6257]">Terpakai</p>
+                        <p className="text-sm font-bold text-[#6B6257] tabular-nums sm:text-base">
+                          {formatRupiah(periode.totalPengeluaran)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Progress Capsule Segmen Pixel */}
+                    <div
+                      aria-label={`Sisa sangu ${Math.round(persenSisa)}%`}
+                      className="mt-4 flex h-3.5 w-full gap-[2px] overflow-hidden rounded-full border-[1.5px] border-[#4A2B18] bg-[#F5E6C8] p-[2px]"
+                    >
+                      {Array.from({ length: totalSegmen }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className={`h-full flex-1 rounded-[2px] transition-colors ${
+                            idx < terisiSegmen
+                              ? isLow
+                                ? 'bg-gradient-to-b from-[#F87171] to-[#DC2626]'
+                                : 'bg-gradient-to-b from-[#FAD155] to-[#E59819]'
+                              : 'bg-transparent'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="text-base font-extrabold text-[#231F1A]">
+                      Belum Ada Periode Bulan Aktif
+                    </p>
+                    <p className="text-xs text-[#6B6257]">
+                      Buat atau aktifkan periode bulanan terlebih dahulu untuk mulai mencatat
+                      pengeluaran dan memantau alokasi anggaran.
+                    </p>
+                    <Link
+                      to="/periode"
+                      className="pixel-btn-gold inline-flex items-center px-4 py-2 text-xs"
+                    >
+                      Kelola Periode Bulanan →
+                    </Link>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          <img
-            src="/assets/sprites/hero-celengan-scene.png"
-            alt="Ilustrasi SakuSangu"
-            className="w-40 sm:w-48 h-auto object-contain self-center md:self-auto shrink-0"
-          />
-        </div>
-      </div>
+              {/* Ilustrasi Babi Pixel + Koin & Semanggi di Sisi Kanan */}
+              <div className="relative flex h-40 w-full shrink-0 items-center justify-center md:h-44 md:w-[340px]">
+                {/* Sparkle Pixel */}
+                <div className="animate-sparkle-twinkle pointer-events-none absolute left-4 bottom-12">
+                  <PixelSparkleIcon className="h-3.5 w-3.5" />
+                </div>
+                <div
+                  className="animate-sparkle-twinkle pointer-events-none absolute right-5 top-10"
+                  style={{ animationDelay: '0.7s' }}
+                >
+                  <PixelSparkleIcon className="h-3.5 w-3.5" />
+                </div>
+                <div
+                  className="animate-sparkle-twinkle pointer-events-none absolute right-7 bottom-7"
+                  style={{ animationDelay: '1.3s' }}
+                >
+                  <PixelSparkleIcon className="h-3 w-3" />
+                </div>
+
+                {/* Semanggi Mengambang */}
+                <div className="animate-clover-drift pointer-events-none absolute left-14 top-4 sm:left-20 md:left-12">
+                  <CloverPixelSprite className="h-7 w-7 sm:h-8 sm:w-8" />
+                </div>
+                <div
+                  className="animate-clover-drift pointer-events-none absolute left-12 bottom-3 sm:left-16 md:left-10"
+                  style={{ animationDelay: '1.1s' }}
+                >
+                  <CloverPixelSprite className="h-7 w-7 sm:h-8 sm:w-8" />
+                </div>
+                <div
+                  className="animate-clover-drift pointer-events-none absolute right-2 top-16 sm:right-6 md:right-2"
+                  style={{ animationDelay: '0.5s' }}
+                >
+                  <CloverPixelSprite className="h-7 w-7 sm:h-8 sm:w-8" />
+                </div>
+
+                {/* Koin Mini Mengambang */}
+                <div className="animate-coin-mini pointer-events-none absolute left-4 top-16 sm:left-10 md:left-3">
+                  <MiniGoldCoinSprite className="h-7 w-7 drop-shadow-[0_2px_4px_rgba(146,64,14,0.22)]" />
+                </div>
+                <div
+                  className="animate-coin-mini pointer-events-none absolute right-10 top-5 sm:right-14 md:right-8"
+                  style={{ animationDelay: '0.9s' }}
+                >
+                  <MiniGoldCoinSprite className="h-7 w-7 drop-shadow-[0_2px_4px_rgba(146,64,14,0.22)]" />
+                </div>
+
+                {/* Centerpiece Babi + Koin Jatuh ke Slot */}
+                <div className="relative flex flex-col items-center pt-2">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 60 16"
+                    className="pointer-events-none mb-0.5 h-3 w-12 opacity-70"
+                    fill="none"
+                  >
+                    <path
+                      d="M12 13 C 14 6, 19 3, 25 2"
+                      stroke="#D99B38"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M48 13 C 46 6, 41 3, 35 2"
+                      stroke="#D99B38"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="animate-coin-bob relative z-20 -mb-3">
+                    <GiantGoldCoinSprite className="h-11 w-11 drop-shadow-[0_3px_6px_rgba(146,64,14,0.28)] sm:h-12 sm:w-12" />
+                  </div>
+                  <div className="animate-piggy-gentle relative z-10">
+                    <WelcomePiggySprite className="h-auto w-28 sm:w-32 md:w-36" />
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="-mt-2 h-2.5 w-24 rounded-full bg-[#C8843C]/35 blur-[2px] sm:w-28"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
