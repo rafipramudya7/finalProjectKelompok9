@@ -18,6 +18,7 @@ import type {
 import { RedAlertBanner } from '../components/RedAlertBanner';
 import { AlokasiPieChart } from '../components/AlokasiPieChart';
 import { SahamCarouselCard } from '../components/SahamCarouselCard';
+import { WelcomeHero } from '../components/WelcomeHero';
 
 const NAMA_BULAN = [
   '',
@@ -74,6 +75,14 @@ export const DashboardPage: React.FC = () => {
   const [markingNotifId, setMarkingNotifId] = useState<number | null>(null);
 
   const summaryAbortRef = useRef<AbortController | null>(null);
+  const dashboardSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const handleEnterDashboard = useCallback(() => {
+    dashboardSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }, []);
 
   const fetchDashboard = useCallback(
     async (mode: 'initial' | 'manual' | 'polling' = 'polling') => {
@@ -203,47 +212,6 @@ export const DashboardPage: React.FC = () => {
     }
   };
 
-  if (loading && !summary) {
-    return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-24 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
-        <div className="h-40 bg-[#FFFDF4] border border-[#EBD89B] rounded-2xl" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-36 bg-white/80 border border-[#E7DCC6] rounded-2xl"
-            />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-72 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
-          <div className="h-72 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error && !summary) {
-    return (
-      <div className="bg-white border border-red-300 rounded-2xl p-6 text-center max-w-lg mx-auto my-8">
-        <p className="text-base font-bold text-[#DC2626]">
-          Terjadi Kesalahan Memuat Dashboard
-        </p>
-        <p className="text-sm text-[#6B6257] mt-1">{error}</p>
-        <button
-          type="button"
-          onClick={() => fetchDashboard('initial')}
-          className="mt-4 bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-sm px-4 py-2 rounded-xl transition"
-        >
-          Coba Muat Ulang
-        </button>
-      </div>
-    );
-  }
-
-  if (!summary) return null;
-
   const chartPoints =
     historiPoints.length > 0 ? historiPoints : fallbackGrafik?.points ?? [];
   const activePersenPerubahan =
@@ -254,7 +222,47 @@ export const DashboardPage: React.FC = () => {
   const chartStrokeColor = isChartRed ? '#DC2626' : '#16A34A';
 
   return (
-    <div className="space-y-6">
+    <div>
+      <WelcomeHero onEnterDashboard={handleEnterDashboard} />
+
+      <div
+        ref={dashboardSectionRef}
+        id="dashboard-utama"
+        className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6 scroll-mt-16"
+      >
+        {loading && !summary ? (
+          <div className="space-y-6 animate-pulse">
+            <div className="h-24 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
+            <div className="h-40 bg-[#FFFDF4] border border-[#EBD89B] rounded-2xl" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-36 bg-white/80 border border-[#E7DCC6] rounded-2xl"
+                />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="h-72 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
+              <div className="h-72 bg-white/80 border border-[#E7DCC6] rounded-2xl" />
+            </div>
+          </div>
+        ) : error && !summary ? (
+          <div className="bg-white border border-red-300 rounded-2xl p-6 text-center max-w-lg mx-auto my-8">
+            <p className="text-base font-bold text-[#DC2626]">
+              Terjadi Kesalahan Memuat Dashboard
+            </p>
+            <p className="text-sm text-[#6B6257] mt-1">{error}</p>
+            <button
+              type="button"
+              onClick={() => fetchDashboard('initial')}
+              className="mt-4 bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-sm px-4 py-2 rounded-xl transition"
+            >
+              Coba Muat Ulang
+            </button>
+          </div>
+        ) : !summary ? null : (
+          <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#231F1A]">
@@ -392,9 +400,9 @@ export const DashboardPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2.5">
               <img
-                src="/assets/sprites/celengan-babi.jpg"
+                src="/assets/sprites/logo-babi-pixel.png"
                 alt="Celengan"
-                className="w-8 h-8 rounded-lg object-cover border border-[#E7DCC6]"
+                className="w-9 h-9 object-contain [image-rendering:pixelated]"
               />
               <span className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
                 Saldo Celengan
@@ -664,6 +672,9 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         </div>
+      </div>
+          </div>
+        )}
       </div>
     </div>
   );

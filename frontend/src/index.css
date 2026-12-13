@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #FAF5E8;
@@ -17,6 +21,58 @@
   }
   50% {
     transform: translateY(-6px);
+  }
+}
+
+@keyframes piggyGentle {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.018);
+  }
+}
+
+@keyframes coinBob {
+  0%,
+  100% {
+    transform: translateY(-6px) scale(1);
+  }
+  50% {
+    transform: translateY(6px) scale(1.03);
+  }
+}
+
+@keyframes coinSpinFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(4deg);
+  }
+}
+
+@keyframes cloverDrift {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
   }
 }
 
@@ -99,5 +155,25 @@
 
   .animate-float-slow {
     animation: floatSlow 4.5s ease-in-out infinite;
+  }
+
+  .animate-piggy-gentle {
+    animation: piggyGentle 3.8s ease-in-out infinite;
+  }
+
+  .animate-coin-bob {
+    animation: coinBob 2.8s ease-in-out infinite;
+  }
+
+  .animate-coin-mini {
+    animation: coinSpinFloat 3.3s ease-in-out infinite;
+  }
+
+  .animate-clover-drift {
+    animation: cloverDrift 4.8s ease-in-out infinite;
+  }
+
+  .animate-sparkle-twinkle {
+    animation: sparkleTwinkle 2.6s ease-in-out infinite;
   }
 }

@@ -169,7 +169,13 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main
+        className={
+          location.pathname === '/'
+            ? 'relative z-10 w-full'
+            : 'relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6'
+        }
+      >
         <Outlet key={outletRefreshKey} />
       </main>
 
