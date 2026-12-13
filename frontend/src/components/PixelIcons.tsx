@@ -4,7 +4,6 @@ interface SpriteProps {
 }
 
 const PIXEL_IMG_BASE = 'object-contain mix-blend-multiply [image-rendering:pixelated]';
-const PIXEL_TRANSPARENT_BASE = 'object-contain [image-rendering:pixelated]';
 const CRISP_SPRITE_BASE = 'object-contain';
 
 export function KoinEmasSprite({ className = 'w-8 h-8', alt = 'Koin Emas SakuSangu' }: SpriteProps) {
@@ -42,7 +41,7 @@ export function SemanggiSprite({ className = 'w-10 h-10', alt = 'Semanggi Portof
     <img
       src="/assets/sprites/semanggi-pixel.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -102,7 +101,7 @@ export function MiniGoldCoinSprite({ className = 'w-8 h-8', alt = 'Koin Emas Min
     <img
       src="/assets/sprites/koin-mini-pixel.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -112,7 +111,7 @@ export function CloverPixelSprite({ className = 'w-12 h-12', alt = 'Daun Semangg
     <img
       src="/assets/sprites/semanggi-pixel.png"
       alt={alt}
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -123,7 +122,7 @@ export function PixelCloverIcon({ className = 'w-5 h-5' }: { className?: string 
       src="/assets/sprites/semanggi-pixel.png"
       alt="Semanggi Pixel"
       aria-hidden="true"
-      className={`${className} ${PIXEL_TRANSPARENT_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
