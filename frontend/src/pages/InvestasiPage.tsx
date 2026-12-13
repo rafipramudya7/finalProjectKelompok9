@@ -491,9 +491,7 @@ export function InvestasiPage() {
       {/* Header Halaman */}
       <section className="pixel-card-ivory flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-[#D4BC8E] bg-white p-1.5">
-            <SemanggiSprite className="h-9 w-9" />
-          </div>
+          <SemanggiSprite className="h-11 w-11 shrink-0" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-extrabold tracking-tight text-[#231F1A] sm:text-2xl">
@@ -507,8 +505,7 @@ export function InvestasiPage() {
               )}
             </div>
             <p className="mt-0.5 text-sm text-[#6B6257]">
-              Transfer dana Celengan ↔ Saldo Investasi, beli saham IDX, dan cairkan hasil jual
-              kembali ke Celengan.
+              Page untuk mengatur alokasi investasi
             </p>
           </div>
         </div>
@@ -523,15 +520,7 @@ export function InvestasiPage() {
             <RefreshCw className={`h-4 w-4 ${syncingHarga ? 'animate-spin' : ''}`} />
             <span>{syncingHarga ? 'Menyinkronkan...' : 'Sync Harga IDX'}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => void refreshAll()}
-            disabled={loadingMain}
-            className="pixel-btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 text-sm disabled:opacity-60"
-          >
-            <RefreshCw className={`h-4 w-4 ${loadingMain ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+
         </div>
       </section>
 
@@ -625,7 +614,7 @@ export function InvestasiPage() {
                         {formatRupiah(dompet?.saldoCelengan ?? 0)}
                       </p>
                       <p className="mt-0.5 text-xs text-[#6B6257]">
-                        Tabungan surplus bulanan &amp; hasil cair jual saham
+                        Total tabungan yang udah terkumpul
                       </p>
                     </div>
                   </div>
@@ -668,7 +657,7 @@ export function InvestasiPage() {
                         {formatRupiah(dompet?.saldoInvestasi ?? 0)}
                       </p>
                       <p className="mt-0.5 text-xs text-[#6B6257]">
-                        Dana siap pakai untuk membeli saham IDX
+                        Dana alokasi beli saham
                       </p>
                     </div>
                   </div>
@@ -741,36 +730,6 @@ export function InvestasiPage() {
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="text-[#6B6257]">Nominal cepat:</span>
-                    {[100000, 250000, 500000].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          setNominalTransfer(String(preset));
-                          setTransferError(null);
-                          setTransferFieldErrors({});
-                        }}
-                        className="rounded-md border border-[#D4BC8E] bg-[#FFFDF4] px-2 py-1 font-semibold text-[#6B6257] tabular-nums hover:border-[#4A2B18] hover:text-[#231F1A]"
-                      >
-                        {formatRupiah(preset)}
-                      </button>
-                    ))}
-                    {saldoSumberTransfer > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNominalTransfer(String(saldoSumberTransfer));
-                          setTransferError(null);
-                          setTransferFieldErrors({});
-                        }}
-                        className="rounded-md border border-[#D4BC8E] bg-[#FEF3C7] px-2 py-1 font-bold text-[#92400E] hover:border-[#4A2B18]"
-                      >
-                        Maks
-                      </button>
-                    )}
-                  </div>
                 </div>
 
                 {transferError && (
@@ -885,8 +844,7 @@ export function InvestasiPage() {
                   Belum Ada Saham di Portofolio
                 </h3>
                 <p className="mt-1 max-w-sm text-xs text-[#6B6257]">
-                  Transfer sebagian dana Celengan ke Saldo Investasi, lalu beli emiten IDX pilihanmu
-                  melalui form Beli Saham di sebelah kanan.
+                 Coba beli IDX
                 </p>
               </div>
             ) : (
@@ -1017,9 +975,7 @@ export function InvestasiPage() {
                 <ShoppingCart className="h-5 w-5 text-[#15803D]" />
                 <div>
                   <h2 className="text-base font-extrabold text-[#231F1A]">Beli Saham IDX</h2>
-                  <p className="text-xs text-[#6B6257]">
-                    Menggunakan Saldo Investasi (1 lot = 100 lembar)
-                  </p>
+
                 </div>
               </div>
               <button
@@ -1249,7 +1205,7 @@ export function InvestasiPage() {
                   Simulasi Harga Saham (Mode Demo)
                 </h2>
                 <p className="text-xs text-[#6B6257]">
-                  Uji skenario saham turun/merah menyala atau naik saat bursa BEI tutup
+                  Skenario saham turun/merah menyala atau naik saat bursa BEI tutup
                 </p>
               </div>
             </div>

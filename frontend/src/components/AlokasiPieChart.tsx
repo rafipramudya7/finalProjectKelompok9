@@ -58,11 +58,9 @@ export const AlokasiPieChart: React.FC<AlokasiPieChartProps> = ({
     <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5">
       <div className="mb-3">
         <h3 className="text-base font-bold text-[#231F1A]">
-          Diagram Alokasi Anggaran
+          Chart Alokasi Anggaran
         </h3>
-        <p className="text-xs text-[#6B6257]">
-          Proporsi pos anggaran & tingkat pemakaian bulan aktif
-        </p>
+
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">

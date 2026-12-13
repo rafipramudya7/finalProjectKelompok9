@@ -3,15 +3,14 @@ interface SpriteProps {
   alt?: string;
 }
 
-const PIXEL_IMG_BASE = 'object-contain mix-blend-multiply [image-rendering:pixelated]';
 const CRISP_SPRITE_BASE = 'object-contain';
 
-export function KoinEmasSprite({ className = 'w-8 h-8', alt = 'Koin Emas SakuSangu' }: SpriteProps) {
+export function KoinEmasSprite({ className = 'w-5 h-5', alt = 'Koin Emas SakuSangu' }: SpriteProps) {
   return (
     <img
-      src="/assets/sprites/koin-emas.jpg"
+      src="/assets/sprites/koin-emas.png"
       alt={alt}
-      className={`${className} ${PIXEL_IMG_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -29,9 +28,9 @@ export function CelenganSprite({ className = 'w-10 h-10', alt = 'Celengan Babi P
 export function PetiHartaSprite({ className = 'w-10 h-10', alt = 'Peti Harta Investasi' }: SpriteProps) {
   return (
     <img
-      src="/assets/sprites/peti-harta.jpg"
+      src="/assets/sprites/peti-harta.png"
       alt={alt}
-      className={`${className} ${PIXEL_IMG_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -46,12 +45,22 @@ export function SemanggiSprite({ className = 'w-10 h-10', alt = 'Semanggi Portof
   );
 }
 
+export function SemanggiPotSprite({ className = 'w-10 h-10', alt = 'Semanggi Pot Portofolio' }: SpriteProps) {
+  return (
+    <img
+      src="/assets/sprites/semanggi-pot.png"
+      alt={alt}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
+    />
+  );
+}
+
 export function AlarmMerahSprite({ className = 'w-6 h-6', alt = 'Alarm Over-Budget & Saham Merah' }: SpriteProps) {
   return (
     <img
-      src="/assets/sprites/alarm-merah.jpg"
+      src="/assets/sprites/alarm-merah.png"
       alt={alt}
-      className={`${className} ${PIXEL_IMG_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }
@@ -61,7 +70,7 @@ export function HeroSceneSprite({ className = 'h-28 md:h-36 w-auto', alt = 'Ilus
     <img
       src="/assets/sprites/hero-celengan-scene.png"
       alt={alt}
-      className={`${className} ${PIXEL_IMG_BASE}`}
+      className={`${className} ${CRISP_SPRITE_BASE}`}
     />
   );
 }

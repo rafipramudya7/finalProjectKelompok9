@@ -216,11 +216,11 @@ export function PeriodeListPage() {
           <PixelPiggyLogo className="h-12 w-12 shrink-0" />
           <div>
             <h1 className="text-2xl font-extrabold text-[#231F1A]">
-              Periode Bulanan &amp; Rencana Sangu
+              Rencana Alokasi Uang Sangu
             </h1>
             <p className="mt-1 text-sm text-[#6B6257]">
-              Atur sangu bulanan, salin otomatis rencana alokasi dari bulan sebelumnya, sesuaikan
-              anggaran di tengah bulan, lalu tutup bulan untuk memindahkan sisa ke Celengan.
+                           Alokasi kan uang sangu sesuai kategori , dan dana sisa akan otomatis terpindah ke celengan
+
             </p>
           </div>
         </div>
@@ -232,7 +232,7 @@ export function PeriodeListPage() {
             className="pixel-btn-subtle inline-flex items-center gap-2 px-4 py-2 text-sm"
           >
             <FolderCog className="h-4 w-4 text-[#B45309]" />
-            <span>Master Kategori</span>
+            <span>Jenis Kategori</span>
           </button>
           <button
             type="button"
@@ -244,7 +244,7 @@ export function PeriodeListPage() {
             className="pixel-btn-gold inline-flex items-center gap-2 px-4 py-2 text-sm"
           >
             <CalendarPlus className="h-4 w-4" />
-            <span>Buat Bulan Baru</span>
+            <span>Atur Uang Sangu</span>
           </button>
         </div>
       </section>
@@ -254,9 +254,9 @@ export function PeriodeListPage() {
         <section className="pixel-card p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-[#231F1A]">Kelola Master Kategori</h2>
+              <h2 className="text-base font-extrabold text-[#231F1A]">Tambah Kategori Pengeluaran</h2>
               <p className="text-xs text-[#6B6257]">
-                Tambah, ubah nama/warna, atau hapus kategori yang belum terpakai di alokasi periode.
+                Disini bisa menambahkan kategori baru dan warna nya 
               </p>
             </div>
             <button
@@ -475,7 +475,7 @@ export function PeriodeListPage() {
           <HeroSceneSprite className="mb-4 h-32 w-auto opacity-90" />
           <h3 className="text-lg font-extrabold text-[#231F1A]">Belum ada periode yang cocok</h3>
           <p className="mt-1 max-w-md text-sm text-[#6B6257]">
-            Buat periode bulanan baru untuk mengatur sangu dan pembagian alokasi kategori Anda.
+            Buat periode bulanan baru untuk mengatur sangu dan pembagian alokasi kategori .
           </p>
           <button
             type="button"
@@ -603,11 +603,8 @@ export function PeriodeListPage() {
           <div className="pixel-card-ivory w-full max-w-md p-6">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-lg font-extrabold text-[#231F1A]">Buat Periode Bulan Baru</h2>
-                <p className="mt-1 rounded-md border border-[#E5C98B] bg-[#FEF9C3]/80 px-2.5 py-1.5 text-xs text-[#713F12]">
-                  Alokasi kategori <strong>otomatis disalin</strong> dari rencana bulan sebelumnya
-                  jika tidak diubah, lalu bisa disesuaikan kapan saja di halaman detail.
-                </p>
+                <h2 className="text-lg font-extrabold text-[#231F1A]">Dana uang sangu</h2>
+
               </div>
               <button
                 type="button"

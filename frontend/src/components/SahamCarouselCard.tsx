@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { DashboardSummary } from '../types/contracts';
+import { SemanggiPotSprite } from './PixelIcons';
 import { PriceTagBadge } from './PriceTagBadge';
 
 interface SahamCarouselCardProps {
@@ -28,11 +29,7 @@ export const SahamCarouselCard: React.FC<SahamCarouselCardProps> = ({
       <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <img
-              src="/assets/sprites/semanggi-pot.jpg"
-              alt="Portofolio Saham"
-              className="w-8 h-8 rounded-lg object-cover border border-[#E7DCC6]"
-            />
+            <SemanggiPotSprite className="w-9 h-9 shrink-0" alt="Portofolio Saham" />
             <span className="text-xs font-semibold uppercase tracking-wider text-[#6B6257]">
               Portofolio Saham IDX
             </span>
@@ -81,11 +78,7 @@ export const SahamCarouselCard: React.FC<SahamCarouselCardProps> = ({
       <div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <img
-              src="/assets/sprites/semanggi-pot.jpg"
-              alt="Saham"
-              className="w-7 h-7 rounded-lg object-cover border border-[#E7DCC6] shrink-0"
-            />
+            <SemanggiPotSprite className="w-8 h-8 shrink-0" alt="Saham" />
             <span className="text-xs font-semibold uppercase tracking-wider text-[#6B6257] truncate">
               Saham ({safeIndex + 1}/{portofolio.length})
             </span>

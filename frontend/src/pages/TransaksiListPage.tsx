@@ -9,7 +9,6 @@ import {
   Download,
   FilterX,
   Plus,
-  RefreshCw,
   Search,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,7 +20,7 @@ import {
   KoinEmasSprite,
 } from '../components/PixelIcons';
 import { PriceTagBadge } from '../components/PriceTagBadge';
-import { TransaksiModal, TransaksiQuickForm } from '../components/TransaksiModal';
+import { TransaksiModal } from '../components/TransaksiModal';
 import { apiFetch, formatNamaBulan, formatRupiah, formatTanggalWaktu } from '../lib/api';
 import {
   Kategori,
@@ -316,8 +315,7 @@ export function TransaksiListPage() {
               Daftar &amp; Catat Transaksi
             </h1>
             <p className="text-xs font-medium text-[#6B6257] sm:text-sm">
-              Kelola pengeluaran per kategori, pemasukan dadakan, multi-tag, dan pantau alarm
-              over-budget.
+              Page untuk mengelola pengeluaran  dan pemasukan serta detail transaksi
             </p>
           </div>
         </div>
@@ -331,7 +329,7 @@ export function TransaksiListPage() {
             className="pixel-btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 text-xs text-[#15803D] sm:text-sm"
           >
             <Plus className="h-4 w-4" />
-            <span>Pemasukan Dadakan</span>
+            <span>Pemasukan Baru</span>
           </button>
           <button
             type="button"
@@ -342,7 +340,7 @@ export function TransaksiListPage() {
             className="pixel-btn-gold inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
           >
             <Plus className="h-4 w-4" />
-            <span>Modal Catat Transaksi</span>
+            <span> Catat Transaksi</span>
           </button>
         </div>
       </div>
@@ -450,7 +448,7 @@ export function TransaksiListPage() {
           >
             <option value="">Semua Tipe</option>
             <option value="PENGELUARAN">Pengeluaran</option>
-            <option value="PEMASUKAN_TAMBAHAN">Pemasukan Dadakan</option>
+            <option value="PEMASUKAN_TAMBAHAN">Catat Pemasukan Baru</option>
           </select>
 
           {/* Filter Kategori */}
@@ -566,7 +564,6 @@ export function TransaksiListPage() {
       </section>
 
       {/* Layout 2 Kolom: Kiri Daftar Transaksi (~65%) & Kanan Catat Transaksi Cepat (~35%) */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Kolom Kiri — Daftar Transaksi */}
         <section className="pixel-card overflow-hidden lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6D5] bg-[#FFFDF8] px-5 py-4">
@@ -577,15 +574,7 @@ export function TransaksiListPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void fetchTransaksi()}
-                title="Segarkan Data"
-                className="pixel-btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#6B6257]"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
+
               <button
                 type="button"
                 disabled={items.length === 0}
@@ -634,25 +623,7 @@ export function TransaksiListPage() {
                     ? 'Coba ubah kata kunci pencarian atau reset filter untuk melihat transaksi lainnya.'
                     : 'Catat pengeluaran harian atau pemasukan dadakan pertamamu di panel sebelah kanan.'}
                 </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {hasActiveFilter && (
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className="pixel-btn-subtle px-4 py-2 text-xs"
-                    >
-                      Reset Filter
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(true)}
-                    className="pixel-btn-gold inline-flex items-center gap-1.5 px-4 py-2 text-xs"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Catat Transaksi</span>
-                  </button>
-                </div>
+
               </div>
             </div>
           ) : (
@@ -671,22 +642,14 @@ export function TransaksiListPage() {
                     >
                       <div className="flex min-w-0 items-start gap-3.5">
                         {/* Ikon Pixel Kategori / Koin Emas */}
-                        <div
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 ${
-                            isPemasukan
-                              ? 'border-[#86EFAC] bg-[#F0FDF4]'
-                              : tx.isOverBudget
-                                ? 'border-red-300 bg-[#FEF2F2]'
-                                : 'border-[#E7DCC6] bg-[#FAF5E8]'
-                          }`}
-                        >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center">
                           {isPemasukan ? (
-                            <KoinEmasSprite className="h-8 w-8" />
+                            <KoinEmasSprite className="h-9 w-9" />
                           ) : (
                             <KategoriPixelIcon
                               nama={kategoriNama}
                               warna={kategoriWarna}
-                              className="h-8 w-8"
+                              className="h-9 w-9"
                             />
                           )}
                         </div>
@@ -809,26 +772,6 @@ export function TransaksiListPage() {
             </div>
           )}
         </section>
-
-        {/* Kolom Kanan — Form Catat Transaksi Cepat */}
-        <aside className="pixel-card-ivory p-5 lg:col-span-4 lg:sticky lg:top-20">
-          <div className="mb-4 border-b border-[#EBD89B] pb-3">
-            <h2 className="text-lg font-extrabold text-[#231F1A]">Catat Transaksi Cepat</h2>
-            <p className="mt-0.5 text-xs text-[#6B6257]">
-              {activePeriode
-                ? `Periode aktif: ${formatNamaBulan(activePeriode.bulan, activePeriode.tahun)}`
-                : 'Pilih periode aktif untuk mulai mencatat transaksi'}
-            </p>
-          </div>
-
-          <TransaksiQuickForm
-            compact
-            refreshSignal={refreshSignal}
-            defaultPeriodeId={activePeriode?.id}
-            onSuccess={handleTransaksiCreated}
-          />
-        </aside>
-      </div>
 
       {/* Modal Global + Catat Transaksi */}
       <TransaksiModal

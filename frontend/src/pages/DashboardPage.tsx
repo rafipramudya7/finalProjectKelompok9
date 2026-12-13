@@ -24,6 +24,7 @@ import {
   CloverPixelSprite,
   GiantGoldCoinSprite,
   MiniGoldCoinSprite,
+  PetiHartaSprite,
   PixelSparkleIcon,
   WelcomePiggySprite,
 } from '../components/PixelIcons';
@@ -286,15 +287,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-2 text-xs text-[#6B6257] bg-white border border-[#E7DCC6] px-3 py-1.5 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-ping" />
-            <span>
-              Auto-Update 10s ·{' '}
-              <strong className="text-[#231F1A] tabular-nums">
-                {new Date(summary.lastUpdated).toLocaleTimeString('id-ID')}
-              </strong>
-            </span>
-          </div>
+
 
           <button
             type="button"
@@ -302,7 +295,7 @@ export const DashboardPage: React.FC = () => {
             disabled={refreshing}
             className="text-xs font-semibold bg-white hover:bg-[#FFFDF4] border border-[#E7DCC6] text-[#231F1A] px-3 py-1.5 rounded-full transition disabled:opacity-50"
           >
-            {refreshing ? 'Menyegarkan...' : '↻ Sync Sekarang'}
+            {refreshing ? 'Menyegarkan...' : '↻ Sinkronkan data saham'}
           </button>
 
           {!summary.adaSahamMerah && (
@@ -379,7 +372,7 @@ export const DashboardPage: React.FC = () => {
                         to={`/periode/${periode.id}`}
                         className="text-xs font-bold text-[#B45309] hover:underline"
                       >
-                        Detail Periode →
+                        Detail Keuangan
                       </Link>
                     </div>
 
@@ -535,7 +528,7 @@ export const DashboardPage: React.FC = () => {
         );
       })()}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
@@ -548,49 +541,15 @@ export const DashboardPage: React.FC = () => {
               {formatRupiah(summary.dompet.saldoCelengan)}
             </p>
             <p className="text-xs text-[#6B6257] mt-1">
-              Tabungan akumulatif sisa tutup bulan & hasil jual saham
+            Sisa total uang dingin 
             </p>
           </div>
 
           <div className="mt-4 pt-2.5 border-t border-[#E7DCC6]">
-            <Link
-              to="/investasi"
-              className="text-xs font-semibold text-[#B45309] hover:underline"
-            >
-              Transfer ke Investasi →
-            </Link>
+
           </div>
         </div>
 
-        <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/assets/sprites/peti-harta.jpg"
-                alt="Saldo Investasi"
-                className="w-8 h-8 rounded-lg object-cover border border-[#E7DCC6]"
-              />
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#6B6257]">
-                Saldo Investasi
-              </span>
-            </div>
-            <p className="text-2xl font-extrabold text-[#16A34A] tabular-nums mt-2">
-              {formatRupiah(summary.dompet.saldoInvestasi)}
-            </p>
-            <p className="text-xs text-[#6B6257] mt-1">
-              Dana siap pakai untuk membeli lot saham IDX
-            </p>
-          </div>
-
-          <div className="mt-4 pt-2.5 border-t border-[#E7DCC6]">
-            <Link
-              to="/investasi"
-              className="inline-flex items-center justify-center w-full bg-[#F5B700] hover:bg-[#E5A800] text-[#231F1A] font-semibold text-xs py-2 rounded-xl transition"
-            >
-              + Beli / Jual Saham
-            </Link>
-          </div>
-        </div>
 
         <SahamCarouselCard
           portofolio={summary.portofolioSahamAktif}
@@ -610,7 +569,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="text-base font-bold text-[#231F1A]">
-                Indeks & Pergerakan Saham Bulan Ini
+                Chart analisis saham 
               </h3>
               {selectedKode ? (
                 <Link
@@ -736,7 +695,7 @@ export const DashboardPage: React.FC = () => {
         <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-bold text-[#231F1A]">
-              Alarm Over-Budget Belum Dibaca
+              Alarm Pengeluaran melebihi batas
             </h3>
             <PriceTagBadge variant="danger" size="sm" className="tabular-nums">
               {summary.notifikasiOverBudgetBelumDibaca.length} Alarm
