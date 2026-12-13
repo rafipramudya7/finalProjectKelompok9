@@ -11,6 +11,7 @@ import {
   TransaksiKeuangan,
 } from '../types/contracts';
 import { AlarmMerahSprite, KoinEmasSprite } from './PixelIcons';
+import { PriceTagBadge } from './PriceTagBadge';
 
 export interface TransaksiQuickFormProps {
   onSuccess?: (created: TransaksiKeuangan, message: string) => void;
@@ -518,22 +519,19 @@ export function TransaksiQuickForm({
             </button>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {tagList.map((tag) => {
             const active = selectedTagIds.includes(tag.id);
             return (
-              <button
+              <PriceTagBadge
                 key={tag.id}
-                type="button"
+                as="button"
+                variant={active ? 'goldStrong' : 'neutral'}
+                size="sm"
                 onClick={() => toggleTag(tag.id)}
-                className={`rounded-full px-2.5 py-1 text-xs transition-all ${
-                  active
-                    ? 'border-2 border-[#4A2B18] bg-[#F7C948] font-bold text-[#231F1A] shadow-[1px_1px_0_#4A2B18]'
-                    : 'border border-[#D8C5A0] bg-[#FAF5E8] font-medium text-[#6B6257] hover:border-[#4A2B18] hover:text-[#231F1A]'
-                }`}
               >
                 #{tag.nama}
-              </button>
+              </PriceTagBadge>
             );
           })}
         </div>

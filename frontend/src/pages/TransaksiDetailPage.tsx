@@ -19,6 +19,7 @@ import {
   KategoriPixelIcon,
   KoinEmasSprite,
 } from '../components/PixelIcons';
+import { getStatusPeriodeVariant, PriceTagBadge } from '../components/PriceTagBadge';
 import { ApiClientError, apiFetch, formatNamaBulan, formatRupiah, formatTanggalWaktu } from '../lib/api';
 import {
   AlokasiKategori,
@@ -37,14 +38,6 @@ interface TransaksiDetailItem extends TransaksiKeuangan {
     status: StatusPeriode;
   };
 }
-
-const STATUS_BADGE: Record<StatusPeriode, string> = {
-  DRAFT: 'bg-[#FEF3C7] text-[#92400E] border-[#F5D06B]',
-  AKTIF: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',
-  SELESAI_SURPLUS: 'bg-[#FEF08A] text-[#854D0E] border-[#EAB308]',
-  SELESAI_DEFISIT: 'bg-[#FEE2E2] text-[#DC2626] border-[#FCA5A5]',
-  DIBATALKAN: 'bg-stone-100 text-stone-600 border-stone-300',
-};
 
 function toLocalDatetimeInput(iso: string): string {
   const date = new Date(iso);
@@ -341,31 +334,29 @@ export function TransaksiDetailPage() {
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[#D8C5A0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#6B6257] tabular-nums">
+                <PriceTagBadge variant="neutral" size="xs" className="tabular-nums">
                   Transaksi #{transaksi.id}
-                </span>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                    isPemasukan
-                      ? 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]'
-                      : 'border-[#F5D06B] bg-[#FEF3C7] text-[#92400E]'
-                  }`}
+                </PriceTagBadge>
+                <PriceTagBadge
+                  variant={isPemasukan ? 'success' : 'amber'}
+                  size="xs"
                 >
                   {isPemasukan ? 'PEMASUKAN DADAKAN' : 'PENGELUARAN'}
-                </span>
+                </PriceTagBadge>
                 {transaksi.periode && (
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${STATUS_BADGE[transaksi.periode.status]}`}
+                  <PriceTagBadge
+                    variant={getStatusPeriodeVariant(transaksi.periode.status)}
+                    size="xs"
                   >
                     {formatNamaBulan(transaksi.periode.bulan, transaksi.periode.tahun)} ·{' '}
                     {transaksi.periode.status}
-                  </span>
+                  </PriceTagBadge>
                 )}
                 {transaksi.isOverBudget && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-extrabold text-[#DC2626]">
-                    <AlarmMerahSprite className="h-4 w-4" />
+                  <PriceTagBadge variant="danger" size="xs">
+                    <AlarmMerahSprite className="h-3.5 w-3.5" />
                     <span>OVER BUDGET</span>
-                  </span>
+                  </PriceTagBadge>
                 )}
               </div>
 
@@ -390,14 +381,11 @@ export function TransaksiDetailPage() {
               )}
 
               {transaksi.tags && transaksi.tags.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {transaksi.tags.map(({ tag }) => (
-                    <span
-                      key={tag.id}
-                      className="rounded-full border border-[#D8C5A0] bg-white px-2.5 py-0.5 text-xs font-bold text-[#4A2B18]"
-                    >
+                    <PriceTagBadge key={tag.id} variant="amber" size="sm">
                       #{tag.nama}
-                    </span>
+                    </PriceTagBadge>
                   ))}
                 </div>
               )}
@@ -618,23 +606,20 @@ export function TransaksiDetailPage() {
                 <TagIcon className="h-3.5 w-3.5" />
                 <span>Tag Transaksi ({selectedTagIds.length} dipilih)</span>
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {tagList.map((tag) => {
                   const active = selectedTagIds.includes(tag.id);
                   return (
-                    <button
+                    <PriceTagBadge
                       key={tag.id}
-                      type="button"
+                      as="button"
+                      variant={active ? 'goldStrong' : 'neutral'}
+                      size="sm"
                       disabled={!isPeriodeAktif}
                       onClick={() => toggleTag(tag.id)}
-                      className={`rounded-full px-2.5 py-1 text-xs transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
-                        active
-                          ? 'border-2 border-[#4A2B18] bg-[#F7C948] font-bold text-[#231F1A]'
-                          : 'border border-[#D8C5A0] bg-[#FAF5E8] font-medium text-[#6B6257] hover:border-[#4A2B18]'
-                      }`}
                     >
                       #{tag.nama}
-                    </button>
+                    </PriceTagBadge>
                   );
                 })}
               </div>

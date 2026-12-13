@@ -14,15 +14,16 @@ import {
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeroSceneSprite, PixelPiggyLogo } from '../components/PixelIcons';
+import { getStatusPeriodeVariant, PriceTagBadge } from '../components/PriceTagBadge';
 import { ApiClientError, apiFetch, formatNamaBulan, formatRupiah } from '../lib/api';
 import { Kategori, PaginationMeta, PeriodeSummaryItem, StatusPeriode } from '../types/contracts';
 
-const STATUS_BADGE: Record<StatusPeriode, { label: string; className: string }> = {
-  DRAFT: { label: 'DRAFT', className: 'bg-[#FEF3C7] text-[#92400E] border-[#F5D06B]' },
-  AKTIF: { label: 'AKTIF', className: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]' },
-  SELESAI_SURPLUS: { label: 'SELESAI · SURPLUS', className: 'bg-[#FEF08A] text-[#854D0E] border-[#EAB308]' },
-  SELESAI_DEFISIT: { label: 'SELESAI · DEFISIT', className: 'bg-[#FEE2E2] text-[#DC2626] border-[#FCA5A5]' },
-  DIBATALKAN: { label: 'DIBATALKAN', className: 'bg-stone-100 text-stone-600 border-stone-300' },
+const STATUS_LABEL: Record<StatusPeriode, string> = {
+  DRAFT: 'DRAFT',
+  AKTIF: 'AKTIF',
+  SELESAI_SURPLUS: 'SELESAI · SURPLUS',
+  SELESAI_DEFISIT: 'SELESAI · DEFISIT',
+  DIBATALKAN: 'DIBATALKAN',
 };
 
 const BULAN_OPTIONS = Array.from({ length: 12 }, (_, idx) => ({
@@ -488,9 +489,7 @@ export function PeriodeListPage() {
       ) : (
         <>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((periode) => {
-              const badge = STATUS_BADGE[periode.status];
-              return (
+            {items.map((periode) => (
                 <article
                   key={periode.id}
                   className={`flex flex-col justify-between p-5 transition-transform hover:-translate-y-0.5 ${
@@ -507,11 +506,13 @@ export function PeriodeListPage() {
                           {periode.jumlahAlokasi} kategori dialokasikan
                         </p>
                       </div>
-                      <span
-                        className={`rounded border px-2 py-0.5 text-[11px] font-extrabold ${badge.className}`}
+                      <PriceTagBadge
+                        variant={getStatusPeriodeVariant(periode.status)}
+                        size="xs"
+                        className="shrink-0"
                       >
-                        {badge.label}
-                      </span>
+                        {STATUS_LABEL[periode.status]}
+                      </PriceTagBadge>
                     </div>
 
                     {periode.catatan && (
@@ -562,8 +563,7 @@ export function PeriodeListPage() {
                     </Link>
                   </div>
                 </article>
-              );
-            })}
+              ))}
           </div>
 
           {/* Pagination */}

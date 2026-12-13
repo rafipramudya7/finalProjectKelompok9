@@ -176,4 +176,64 @@
   .animate-sparkle-twinkle {
     animation: sparkleTwinkle 2.6s ease-in-out infinite;
   }
+
+  .price-tag {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    filter: drop-shadow(0 1px 1.5px rgba(35, 31, 26, 0.16));
+  }
+
+  button.price-tag:not(:disabled) {
+    cursor: pointer;
+    transition: transform 90ms ease, filter 120ms ease;
+  }
+
+  button.price-tag:hover:not(:disabled) {
+    filter: drop-shadow(0 2px 3px rgba(35, 31, 26, 0.22)) brightness(0.98);
+  }
+
+  button.price-tag:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+
+  .price-tag-shell {
+    display: inline-flex;
+    padding: 1.5px;
+    border-radius: 0 5px 5px 0;
+    clip-path: polygon(10px 0%, 100% 0%, 100% 100%, 10px 100%, 0% 50%);
+    background-color: var(--tag-border, #d97706);
+  }
+
+  .price-tag-body {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0 3.5px 3.5px 0;
+    clip-path: polygon(9.5px 0%, 100% 0%, 100% 100%, 9.5px 100%, 0% 50%);
+    background: linear-gradient(180deg, var(--tag-bg-top, #fef3c7) 0%, var(--tag-bg-bottom, #fde68a) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    color: var(--tag-text, #92400e);
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .price-tag-body::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+    background-color: var(--tag-hole, #fffdf8);
+    border: 1px solid var(--tag-border, #d97706);
+    box-shadow: inset 0 0.5px 1px rgba(0, 0, 0, 0.18);
+  }
 }

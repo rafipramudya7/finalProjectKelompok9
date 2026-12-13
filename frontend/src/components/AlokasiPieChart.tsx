@@ -8,6 +8,7 @@ import {
   Tooltip,
 } from 'recharts';
 import type { DashboardSummary } from '../types/contracts';
+import { PriceTagBadge } from './PriceTagBadge';
 
 interface AlokasiPieChartProps {
   alokasiProgress: NonNullable<DashboardSummary['periodeAktif']>['alokasiProgress'];
@@ -113,11 +114,11 @@ export const AlokasiPieChart: React.FC<AlokasiPieChartProps> = ({
 
         <div className="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
           {alokasiProgress.map((item) => {
-            const badgeStyle = item.isOverBudget
-              ? 'bg-[#FEE2E2] text-[#DC2626]'
+            const badgeVariant = item.isOverBudget
+              ? 'danger'
               : item.persenTerpakai >= 80
-              ? 'bg-amber-100 text-[#B45309]'
-              : 'bg-[#DCFCE7] text-[#15803D]';
+              ? 'amber'
+              : 'success';
 
             return (
               <div
@@ -141,11 +142,13 @@ export const AlokasiPieChart: React.FC<AlokasiPieChartProps> = ({
                   </div>
                 </div>
 
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${badgeStyle}`}
+                <PriceTagBadge
+                  variant={badgeVariant}
+                  size="sm"
+                  className="shrink-0 tabular-nums"
                 >
                   {item.persenTerpakai.toFixed(0)}%
-                </span>
+                </PriceTagBadge>
               </div>
             );
           })}

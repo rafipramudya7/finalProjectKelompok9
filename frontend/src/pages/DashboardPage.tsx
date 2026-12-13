@@ -19,6 +19,8 @@ import { RedAlertBanner } from '../components/RedAlertBanner';
 import { AlokasiPieChart } from '../components/AlokasiPieChart';
 import { SahamCarouselCard } from '../components/SahamCarouselCard';
 import { WelcomeHero } from '../components/WelcomeHero';
+import { CelenganSprite } from '../components/PixelIcons';
+import { PriceTagBadge } from '../components/PriceTagBadge';
 
 const NAMA_BULAN = [
   '',
@@ -325,12 +327,10 @@ export const DashboardPage: React.FC = () => {
           <div className="space-y-3">
             {summary.periodeAktif ? (
               <>
-                <div className="inline-flex items-center gap-2 bg-[#F5B700]/20 text-[#231F1A] border border-[#EBD89B] px-3 py-1 rounded-full text-xs font-bold">
-                  <span>
-                    Periode Aktif: {NAMA_BULAN[summary.periodeAktif.bulan]}{' '}
-                    {summary.periodeAktif.tahun}
-                  </span>
-                </div>
+                <PriceTagBadge variant="amber" size="md">
+                  Periode Aktif: {NAMA_BULAN[summary.periodeAktif.bulan]}{' '}
+                  {summary.periodeAktif.tahun}
+                </PriceTagBadge>
 
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#6B6257]">
@@ -348,22 +348,20 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="text-xs bg-white border border-[#E7DCC6] px-3 py-1 rounded-xl text-[#231F1A] tabular-nums">
-                    Sangu Rutin:{' '}
-                    <strong>
-                      {formatRupiah(summary.periodeAktif.sanguBulanan)}
-                    </strong>
-                  </span>
-                  <span className="text-xs bg-[#DCFCE7] text-[#15803D] font-semibold px-3 py-1 rounded-xl tabular-nums">
+                  <PriceTagBadge variant="neutral" size="md" className="tabular-nums">
+                    <span className="font-medium">Sangu Rutin:</span>
+                    <strong>{formatRupiah(summary.periodeAktif.sanguBulanan)}</strong>
+                  </PriceTagBadge>
+                  <PriceTagBadge variant="success" size="md" className="tabular-nums">
                     Pemasukan Dadakan: +
                     {formatRupiah(summary.periodeAktif.totalPemasukanTambahan)}
-                  </span>
-                  <span className="text-xs bg-white border border-[#E7DCC6] px-3 py-1 rounded-xl text-[#6B6257] tabular-nums">
-                    Terpakai:{' '}
+                  </PriceTagBadge>
+                  <PriceTagBadge variant="neutral" size="md" className="tabular-nums">
+                    <span className="font-medium">Terpakai:</span>
                     <strong className="text-[#231F1A]">
                       {formatRupiah(summary.periodeAktif.totalPengeluaran)}
                     </strong>
-                  </span>
+                  </PriceTagBadge>
                   <Link
                     to={`/periode/${summary.periodeAktif.id}`}
                     className="text-xs font-bold text-[#B45309] hover:underline ml-1"
@@ -402,11 +400,7 @@ export const DashboardPage: React.FC = () => {
         <div className="bg-white border border-[#E7DCC6] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
-              <img
-                src="/assets/sprites/logo-babi-pixel.png"
-                alt="Celengan"
-                className="w-9 h-9 object-contain [image-rendering:pixelated]"
-              />
+              <CelenganSprite className="w-9 h-9" alt="Celengan" />
               <span className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
                 Saldo Celengan
               </span>
@@ -527,16 +521,14 @@ export const DashboardPage: React.FC = () => {
                   </select>
                 )}
 
-                <span
-                  className={`text-xs font-bold px-2.5 py-1 rounded-full tabular-nums ${
-                    isChartRed
-                      ? 'bg-[#FEE2E2] text-[#DC2626]'
-                      : 'bg-[#DCFCE7] text-[#15803D]'
-                  }`}
+                <PriceTagBadge
+                  variant={isChartRed ? 'danger' : 'success'}
+                  size="sm"
+                  className="tabular-nums"
                 >
                   {activePersenPerubahan >= 0 ? '+' : ''}
                   {activePersenPerubahan.toFixed(2)}%
-                </span>
+                </PriceTagBadge>
               </div>
             )}
           </div>
@@ -607,9 +599,9 @@ export const DashboardPage: React.FC = () => {
             <h3 className="text-base font-bold text-[#231F1A]">
               Alarm Over-Budget Belum Dibaca
             </h3>
-            <span className="text-xs font-bold bg-[#FEE2E2] text-[#DC2626] px-2.5 py-0.5 rounded-full tabular-nums">
+            <PriceTagBadge variant="danger" size="sm" className="tabular-nums">
               {summary.notifikasiOverBudgetBelumDibaca.length} Alarm
-            </span>
+            </PriceTagBadge>
           </div>
 
           {summary.notifikasiOverBudgetBelumDibaca.length === 0 ? (
